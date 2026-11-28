@@ -1,6 +1,7 @@
-/* FE register fields
+/*
+ * FE register fields
  *
- * The register field definitions the emulator's models use.
+ * The register field definitions the emulator models use.
  *
  * Copyright (c) 2026 Arne Baeyens
  *

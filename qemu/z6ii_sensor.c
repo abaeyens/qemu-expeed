@@ -139,7 +139,7 @@ void z6ii_sensor_config(AddressSpace *as, bool master)
         const double t0 = g_ascii_strtod(se, &end);
         const double iso0 = *end == ',' ? g_ascii_strtod(end + 1, NULL) : 0;
         if (t0 <= 0 || iso0 <= 0) {
-            error_report("Z6II_SENSOR_EXPOSURE=<t0_s>,<iso0>: the stand-in frame's shutter time and ISO");
+            error_report("Z6II_SENSOR_EXPOSURE=<t0_s>,<iso0>: the scene's shutter time and ISO");
             exit(1);
         }
         s_sensor.on = true;
