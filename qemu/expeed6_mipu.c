@@ -335,7 +335,7 @@ static void mipu_stream_planes_out(Expeed6MipuState *s, int ch)
         return;
     }
     const uint32_t ring[4][2] = {
-        { MIPU_GET(r, OUT_Y_ADDR), MIPU_GET(r, OUT_C_ADDR) },
+        { MIPU_GET(r, OUT_Y_ADDR0), MIPU_GET(r, OUT_C_ADDR0) },
         { MIPU_GET(r, OUT_Y_ADDR1), MIPU_GET(r, OUT_C_ADDR1) },
         { MIPU_GET(r, OUT_Y_ADDR2), MIPU_GET(r, OUT_C_ADDR2) },
         { MIPU_GET(r, OUT_Y_ADDR3), MIPU_GET(r, OUT_C_ADDR3) },

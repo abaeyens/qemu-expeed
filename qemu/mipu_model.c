@@ -25,8 +25,8 @@ void mipu_job_from_regs(MipuJob *j, const uint32_t *regs)
     j->h = MIPU_GET(regs, CROP_H);
     j->w = MIPU_GET(regs, CROP_W);
     j->x0 = MIPU_GET(regs, CROP_X0);
-    j->y_addr = MIPU_GET(regs, OUT_Y_ADDR);
-    j->c_addr = MIPU_GET(regs, OUT_C_ADDR);
+    j->y_addr = MIPU_GET(regs, OUT_Y_ADDR0);
+    j->c_addr = MIPU_GET(regs, OUT_C_ADDR0);
     j->out_pitch = MIPU_GET(regs, OUT_PITCH);
     j->frame_w = MIPU_GET(regs, FRAME_W);
     j->frame_h = MIPU_GET(regs, FRAME_H);
