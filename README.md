@@ -34,6 +34,9 @@ and a tool to run it on your own camera.
 Be warned that doing so may irreversibly damage your camera,
 and that doing so is entirely at your own risk.
 
+**Documentation: [qemu-expeed.arnebaeyens.com](https://qemu-expeed.arnebaeyens.com/)**
+[![GitHub actions docs badge](
+    https://github.com/abaeyens/qemu-expeed/actions/workflows/docs.yml/badge.svg?branch=main)](https://qemu-expeed.arnebaeyens.com)
 
 ## Functionality status
 Last updated 2026-11-08
@@ -160,6 +163,10 @@ To run DOOM on a real camera, please see [this guide](docs/run_doom_on_camera.md
 
 
 ## Documentation
+You find the documentation served on
+[qemu-expeed.arnebaeyens.com](https://qemu-expeed.arnebaeyens.com/),
+with the sources in `docs/`.
+
 I write documentation mostly by hand, which means it takes time.
 You can expect it to grow slowly over the coming months.
 In the meantime, if you've a particular question, please just ask.
