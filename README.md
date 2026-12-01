@@ -1,5 +1,6 @@
 # qemu-expeed
 
+<!-- Repeated in docs/_templates/footer.html -->
 > **Disclaimer**:
 > This project is not, in any way whatsoever,
 > affiliated to, endorsed by or supported by any of the following entities:

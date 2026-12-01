@@ -1,0 +1,19 @@
+{#- Disclaimer and trademark footer -#}
+{% extends "!footer.html" %}
+{% block contentinfo %}
+{{ super() }}
+<p>
+  <b>Disclaimer:</b>
+  The qemu-expeed project is not, in any way whatsoever,
+  affiliated to, endorsed by or supported by any of the following entities:
+  Nikon Corporation, Socionext Inc., Sony Group Corporation,
+  or the QEMU project.
+  In case of legal questions about this project,
+  <a href="mailto:legal@arnebaeyens.com">please contact the lead author here</a>.
+</p>
+<p>
+  <b>Note:</b>
+  NIKON, EXPEED, Picture Controls, VR, NEF and Z 6II
+  are trademarks or registered trademarks of Nikon Corporation.
+</p>
+{% endblock %}

@@ -15,6 +15,8 @@ exclude_patterns = [
     "build",
     "README.md",
 ]
+# disclaimer and trademark footer
+templates_path = ["_templates"]
 
 html_theme = "sphinx_rtd_theme"
 html_baseurl = "https://qemu-expeed.arnebaeyens.com/"
