@@ -77,6 +77,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     libimage-exiftool-perl \
     # --- the C sources' autoformatter (.clang-format: 115 columns) ---
     clang-format \
+    # --- documentation ---
+    python3-myst-parser \
+    python3-sphinx \
+    python3-sphinx-rtd-theme \
     # --- housekeeping ---
     git \
     less \

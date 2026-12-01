@@ -155,7 +155,7 @@ Steps:
    which then loads `DOOM1.WAD` from the emulated XQD card.
    The virtual speaker output gets saved in `out/doom.wav`.
 
-To run DOOM on a real camera, please see [this guide](doc/run_doom_on_camera.md).
+To run DOOM on a real camera, please see [this guide](docs/run_doom_on_camera.md).
 
 
 ## Documentation
@@ -180,7 +180,7 @@ stochastic parrot anthropomorphisation/advertisement.
 
 
 ## Licence
-GPL-2.0-or-later: see [COPYING](COPYING) and the header of each file.
+GPL-2.0-or-later: see [COPYING](https://github.com/abaeyens/qemu-expeed/blob/main/COPYING) and the header of each file.
 
 Concerning the Wonder Lantern project,
 which also does reverse engineering on Nikon cameras:

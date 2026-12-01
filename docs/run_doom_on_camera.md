@@ -11,7 +11,8 @@ Steps:
    running unmodified Nikon firmware version 1.70.
    Other Nikon cameras neither other firmware versions are currently supported.
    **Do not try it on other models or versions.**
-3. Make sure you're inside the container (see [README.md](README.md)).
+3. Make sure you're inside the container
+   (see [the quick start](index.md#quick-start)).
    Then, cross-compile DOOM by running
    ```sh
    ./programs/doom/build.sh
