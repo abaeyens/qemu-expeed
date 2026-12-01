@@ -1,6 +1,7 @@
 # qemu-expeed
 
 <!-- Repeated in docs/_templates/footer.html -->
+> [!IMPORTANT]
 > **Disclaimer**:
 > This project is not, in any way whatsoever,
 > affiliated to, endorsed by or supported by any of the following entities:
@@ -9,7 +10,7 @@
 > In case of legal questions about this project,
 > [please contact the lead author here](mailto:legal@arnebaeyens.com).
 
-> **Note**:
+> [!NOTE]
 > NIKON, EXPEED, Picture Controls, VR, NEF and Z 6II
 > are trademarks or registered trademarks of Nikon Corporation.
 

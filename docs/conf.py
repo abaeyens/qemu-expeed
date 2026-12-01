@@ -1,5 +1,9 @@
 # Sphinx config
 
+import re
+
+from docutils import nodes
+
 project = "qemu-expeed"
 author = "Arne Baeyens"
 copyright = "2026, Arne Baeyens"
@@ -33,3 +37,34 @@ html_context = {
 
 # Allow anchors on Markdown headings up to `##`
 myst_heading_anchors = 2
+
+
+# Configure GitHub's alerts as our theme's admonition boxes
+# so our docs get the same rendering as GitHub Markdown
+_GITHUB_ALERTS = {
+    "NOTE": nodes.note,
+    "TIP": nodes.tip,
+    "IMPORTANT": nodes.important,
+    "WARNING": nodes.warning,
+    "CAUTION": nodes.caution,
+}
+
+
+def _github_alerts(app, doctree):
+    for quote in list(doctree.findall(nodes.block_quote)):
+        para = quote.children[0] if quote.children else None
+        if not isinstance(para, nodes.paragraph) or not isinstance(para.children[0], nodes.Text):
+            continue
+        match = re.match(r"\[!(\w+)\]\s*", para[0].astext())
+        if not match or match[1] not in _GITHUB_ALERTS:
+            continue
+        rest = para[0].astext()[match.end() :]
+        if rest:
+            para.replace(para[0], nodes.Text(rest))
+        else:
+            para.remove(para[0])
+        quote.replace_self(_GITHUB_ALERTS[match[1]]("", *quote.children))
+
+
+def setup(app):
+    app.connect("doctree-read", _github_alerts)

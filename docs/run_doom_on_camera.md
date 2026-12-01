@@ -1,6 +1,7 @@
 # How to run DOOM on a real camera
 
-> ⚠️ **WARNING**: EXECUTING THE REMAINDER OF THIS GUIDE
+> [!CAUTION]
+> EXECUTING THE REMAINDER OF THIS GUIDE
 > MAY IRREVERSIBLY DAMAGE YOUR CAMERA AND/OR MAY VOID ITS WARRANTY.
 > **EXCLUSIVELY CONTINUE AT YOUR OWN RISK.**
 
@@ -49,6 +50,7 @@ without any trace of DOOM,
 as the script nor the DOOM executable
 ought to have written anything to persistent memory.
 
+> [!NOTE]
 > In case, somehow, your camera does not function as before,
 > or you encounter any other unexpected events while following this guide,
 > [please report this immediately to Arne](mailto:qemu-expeed@arnebaeyens.com).
