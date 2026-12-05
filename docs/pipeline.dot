@@ -1,0 +1,38 @@
+// Expeed 6 image processing pipeline overview
+digraph PIPELINE {
+  graph [rankdir=LR, nodesep=0.25, ranksep=0.5, bgcolor="white", pad=0.15,
+         fontname="Helvetica", fontsize=14, newrank=true];
+  node  [fontname="Helvetica", fontsize=14, shape=box, style=filled, fillcolor="white", color="#1f1f1f",
+         penwidth=1.2, margin="0.12,0.06"];
+  edge  [fontname="Helvetica", fontsize=12, color="#555555", arrowsize=0.7, penwidth=1.2];
+
+  sensor [label="sensor", style="rounded,filled", fillcolor="#f0f0f0"];
+
+  subgraph cluster_expeed {
+    label="Expeed 6"; labeljust=l; style="dashed,filled"; fillcolor="#f4f4f4"; color="#888888";
+    fe   [label="Front End", fillcolor="#fde2c4", color="#b35c00", penwidth=2];
+    sflt [label="SFLT", fillcolor="#e6dcf5", color="#6a3fb0", penwidth=2];
+    mipu [label="MIPU", fillcolor="#d4f0d6", color="#2e7d32", penwidth=2];
+    iip  [label="IIP", fillcolor="#d6e6f8", color="#1f5fa8", penwidth=2];
+
+    node [style="rounded,filled", fillcolor="#f0f0f0", fontsize=13];
+    nef  [label="NEF\ncompression"];
+    disp [label="display"];
+    jpeg [label="JPEG"];
+    h264 [label="H.264"];
+    stat [label="statistics"];
+  }
+
+  sensor -> fe [label="12/14-bit\nBayer"];
+  fe -> sflt;
+  fe -> mipu [label="Bayer"];
+  sflt -> mipu [label="RGB (1/4),\nluma (1/8)"];
+  mipu -> iip [label="YCbCr"];
+  mipu -> nef [label="Bayer"];
+  iip -> disp;
+  iip -> jpeg;
+  iip -> h264;
+  iip -> stat;
+
+  { rank=same; nef; iip; }
+}

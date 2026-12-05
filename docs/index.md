@@ -9,4 +9,5 @@
 
 Introduction <self>
 run_doom_on_camera
+image_processing_pipeline
 ```

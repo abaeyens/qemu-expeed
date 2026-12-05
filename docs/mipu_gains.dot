@@ -1,0 +1,69 @@
+// MIPU luma-dependent gains: luma and chroma each scaled by a gain looked up from luma,
+// two tables weighted by Y2X_GAIN_TABLE_WEIGHT_A/B,
+// and the chroma gain is looked up from the luma after its own gain
+digraph MIPU_GAINS {
+  graph [rankdir=LR, splines=ortho, nodesep=0.2, ranksep=0.3, bgcolor="white", pad=0.15,
+         fontname="Helvetica", fontsize=13, newrank=true];
+  node  [fontname="Helvetica", fontsize=12, shape=box, style=filled, fillcolor="white", color="#1f1f1f",
+         penwidth=1.2, height=0.5, margin="0.1,0.05"];
+  edge  [fontname="Helvetica", fontsize=11, color="#1f1f1f", arrowsize=0.7, penwidth=1.2];
+
+  y_in  [label="Y", style="rounded,filled", fillcolor="#f0f0f0"];
+  c_in  [label="CbCr", style="rounded,filled", fillcolor="#f0f0f0"];
+  node [shape=point, width=0.08, height=0.08, fillcolor="#1f1f1f"];
+  y_pt; y2_pt;
+
+  node [shape=box, width=0, height=0.5, fillcolor="#d6e6f8", color="#1f5fa8"];
+  ya [label=<1D lookup<BR/><FONT COLOR="#666666">Y2Y_GAIN_</FONT><BR/><FONT COLOR="#666666">TABLE_A</FONT>>];
+  yb [label=<1D lookup<BR/><FONT COLOR="#666666">Y2Y_GAIN_</FONT><BR/><FONT COLOR="#666666">TABLE_B</FONT>>];
+  ca [label=<1D lookup<BR/><FONT COLOR="#666666">Y2C_GAIN_</FONT><BR/><FONT COLOR="#666666">TABLE_A</FONT>>];
+  cb [label=<1D lookup<BR/><FONT COLOR="#666666">Y2C_GAIN_</FONT><BR/><FONT COLOR="#666666">TABLE_B</FONT>>];
+
+  // the weights, one pair for both the luma and the chroma gain
+  node [shape=triangle, orientation=270, width=0.9, height=0.9, fixedsize=true, fontsize=10, fontcolor="#666666",
+        fillcolor="#fde2c4", color="#b35c00"];
+  wya [label="WEIGHT\n_A  "];
+  wyb [label="WEIGHT\n_B  "];
+  wca [label="WEIGHT\n_A  "];
+  wcb [label="WEIGHT\n_B  "];
+
+  node [shape=circle, width=0.4, height=0.4, fixedsize=true, fontsize=12, fontcolor="black", fillcolor="#e8e8e8", color="#1f1f1f"];
+  ysum [label="+"];
+  csum [label="+"];
+  ymul [label="×"];
+  cmul [label="×"];
+
+  node [shape=box, style="rounded,filled", fillcolor="#f0f0f0", fixedsize=false, width=0, height=0.5];
+  y_out [label="Y"];
+  c_out [label="CbCr"];
+
+  // the luma gain
+  y_in -> y_pt [arrowhead=none];
+  y_pt -> ya; y_pt -> yb;
+  ya -> wya -> ysum;
+  yb -> wyb -> ysum;
+  y_pt -> ymul;
+  ysum -> ymul;
+  ymul -> y2_pt [arrowhead=none];
+  y2_pt -> y_out;
+
+  // the chroma gain, looked up from the gained luma
+  y2_pt -> ca; y2_pt -> cb;
+  ca -> wca -> csum;
+  cb -> wcb -> csum;
+  c_in -> cmul;
+  csum -> cmul;
+  cmul -> c_out;
+
+  { rank=same; y_in; c_in; }
+  { rank=same; ya; yb; }
+  { rank=same; wya; wyb; }
+  { rank=same; ca; cb; }
+  { rank=same; wca; wcb; }
+  { rank=same; y_out; c_out; }
+  // top to bottom: table A above table B, Y above CbCr
+  edge [style=invis, weight=0];
+  ya -> yb; wya -> wyb;
+  ca -> cb; wca -> wcb;
+  y_in -> c_in; y_out -> c_out;
+}

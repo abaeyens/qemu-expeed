@@ -10,6 +10,7 @@ copyright = "2026, Arne Baeyens"
 
 extensions = [
     "myst_parser",  # support Markdown files
+    "sphinx.ext.extlinks",  # the :source: role below
     "sphinx.ext.graphviz",  # render the .dot figures at build time
 ]
 source_suffix = {
@@ -18,6 +19,7 @@ source_suffix = {
 }
 exclude_patterns = [
     "build",
+    "diagram_color_legend.md",
     "README.md",
 ]
 # disclaimer and trademark footer
@@ -35,6 +37,17 @@ html_context = {
     "github_version": "main",
     "conf_py_path": "/docs/",
 }
+
+# Link to source files on GitHub
+# usage example:  :source:`qemu/fe_regs.h`
+extlinks = {
+    "source": (
+        "https://github.com/{github_user}/{github_repo}/blob/{github_version}/%s".format(**html_context),
+        "%s",
+    ),
+}
+
+graphviz_output_format = "svg"
 
 # Allow anchors on Markdown headings up to `##`
 myst_heading_anchors = 2

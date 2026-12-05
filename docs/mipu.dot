@@ -1,0 +1,58 @@
+// MIPU overview: its stages
+digraph MIPU {
+  graph [rankdir=LR, splines=ortho, compound=true, nodesep=0.3, ranksep=0.6, bgcolor="white", pad=0.15,
+         fontname="Helvetica", fontsize=13, newrank=true];
+  node  [fontname="Helvetica", fontsize=12, shape=box, style=filled, fillcolor="white", color="#1f1f1f",
+         penwidth=1.2, height=0.5, margin="0.1,0.05"];
+  edge  [fontname="Helvetica", fontsize=11, color="#1f1f1f", arrowsize=0.7, penwidth=1.2];
+
+  // inputs and outputs
+  node [style="rounded,filled", fillcolor="#fff3c4", color="#9a7b00"];
+  raw_in  [label=<raw input<BR/><FONT COLOR="#666666">RAW_ADDR0-3</FONT>>];
+  reduced [label="reduced inputs\nfrom SFLT"];
+  ycc_out [label=<YCbCr output<BR/><FONT COLOR="#666666">OUT_Y_ADDR0-3</FONT><BR/><FONT COLOR="#666666">OUT_C_ADDR0-3</FONT>>];
+  raw_out [label=<raw output<BR/><FONT COLOR="#666666">RAWOUT_ADDR</FONT>>];
+
+  subgraph cluster_mipu {
+    label="MIPU"; labeljust=l; style="dashed,filled"; fillcolor="#eef8ef"; color="#2e7d32";
+    node [style=filled, fillcolor="white", color="#1f1f1f"];
+    decode   [label="input\ndecode"];
+    wb       [label="black level,\nwhite balance"];
+    bnr      [label="noise\nreduction"];
+    demosaic [label="demosaic,\nlateral CA\ncorrection"];
+    tone     [label="color\nand tone"];
+    ycnr     [label="noise reduction,\nsharpening"];
+    crop     [label="crop"];
+    // invisible anchors, so the SFLT input and the raw output meet the frame clear of any stage
+    node [style=invis, label="", width=0.1, height=0.1];
+    m_in; m_out;
+  }
+
+  // the color format on each link, as tail labels (orthogonal routing misplaces edge labels)
+  edge [labelfontname="Helvetica", labelfontsize=10, labelfontcolor="#555555", labeldistance=2.2, labelangle=20];
+  raw_in -> decode [taillabel="Bayer"];
+  decode -> wb [taillabel="Bayer"];
+  wb -> bnr [taillabel="Bayer"];
+  bnr -> demosaic [taillabel="Bayer"];
+  demosaic -> tone [constraint=false, taillabel="RGB"];
+  tone -> ycnr [taillabel="YCbCr"];
+  ycnr -> crop [taillabel="YCbCr"];
+  crop -> ycc_out [taillabel="YCbCr"];
+  // where these two connect inside the MIPU is not known
+  reduced -> m_in [lhead=cluster_mipu];
+  m_out -> raw_out [ltail=cluster_mipu, taillabel="Bayer"];
+
+  // one column per stage pair: each Bayer stage above an RGB/YCbCr one
+  { rank=same; raw_in; reduced; }
+  { rank=same; decode; m_in; tone; }
+  { rank=same; wb; ycnr; }
+  { rank=same; bnr; crop; }
+  { rank=same; demosaic; m_out; }
+  { rank=same; raw_out; ycc_out; }
+  // the Bayer row above the RGB/YCbCr row
+  edge [style=invis, weight=0];
+  raw_in -> reduced;
+  decode -> m_in -> tone;
+  demosaic -> m_out;
+  raw_out -> ycc_out;
+}

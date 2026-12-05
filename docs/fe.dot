@@ -1,0 +1,62 @@
+// Frontend internals
+digraph FE {
+  graph [rankdir=LR, splines=ortho, nodesep=0.3, ranksep=0.3, bgcolor="white", pad=0.15,
+         fontname="Helvetica", fontsize=11, newrank=true];
+  node  [fontname="Helvetica", fontsize=11, shape=box, style=filled, fillcolor="white", color="#1f1f1f",
+         penwidth=1.2, height=0.5, margin="0.08,0.05"];
+  edge  [fontname="Helvetica", fontsize=10, labelfontsize=11, color="#1f1f1f", arrowsize=0.8, penwidth=1.2];
+
+  // sources
+  sensor [label="sensor\nreadout\n12/14-bit", style="rounded,filled", fillcolor="#f0f0f0"];
+  black  [label="black\nlevel\n(1008)"];
+
+  // digital gain, per Bayer site
+  node [shape=circle, width=0.4, height=0.4, fixedsize=true, fillcolor="#e8e8e8"];
+  sub [label="+"];
+  add [label="+"];
+  gain [label="DGAIN\n0-3  ", shape=triangle, orientation=270, width=1.0, height=1.0, fontsize=10, fontcolor="#666666",
+        fillcolor="#fde2c4", color="#b35c00"];
+  node [shape=box, width=0, height=0.5, fixedsize=false, fillcolor="white"];
+
+  sensor -> sub [headlabel="+", labeldistance=1.6, labelangle=40];
+  black  -> sub [headlabel="−", labeldistance=1.6, labelangle=-40];
+  sub -> gain;
+  gain -> add [headlabel="+", labeldistance=1.6, labelangle=40];
+  black -> add [headlabel="+", labeldistance=1.6, labelangle=-40];
+  // the signal path on one straight line, the black level feeding both sums from below
+  sensor [group=signal]; sub [group=signal]; gain [group=signal]; add [group=signal];
+
+  // line A
+  subgraph cluster_a {
+    label="line A"; labeljust=l; style="dashed,filled"; fillcolor="#f7f7f7"; color="#888888";
+    win   [label=<vertical crop<BR/><FONT COLOR="#666666">RAWA_Y0 …</FONT><BR/><FONT COLOR="#666666">RAWA_YEND</FONT>>];
+  }
+
+  // line B
+  subgraph cluster_b {
+    label="line B"; labeljust=l; style="dashed,filled"; fillcolor="#f7f7f7"; color="#888888";
+    scale [label=<scale<BR/><FONT COLOR="#666666">IN_W × IN_H</FONT><BR/><FONT COLOR="#666666">to RAWB_W</FONT><BR/><FONT COLOR="#666666">× RAWB_H</FONT>>];
+    lut   [label=<1D lookup<BR/><FONT COLOR="#666666">COMPAND</FONT>>, fillcolor="#d6e6f8", color="#1f5fa8"];
+    dpcm  [label="DPCM\nencode\nto 6-bit"];
+    sw    [label=<switch<BR/><FONT COLOR="#666666">RAWB_</FONT><BR/><FONT COLOR="#666666">DPCM</FONT>>, height=1.1];
+    scale -> sw [headlabel="0 ", labeldistance=1.3];
+    scale -> lut -> dpcm;
+    dpcm -> sw [headlabel="1 ", labeldistance=1.3];
+  }
+
+  add -> win;
+  add -> scale;
+
+  // sinks
+  node [style="rounded,filled", fillcolor="#fff3c4", color="#9a7b00"];
+  out0 [label=<write channel 0<BR/><FONT COLOR="#666666">OUT0_PITCH</FONT><BR/><FONT COLOR="#666666">OUT0_ADDR0-3</FONT>>];
+  out1 [label=<write channel 1<BR/><FONT COLOR="#666666">OUT1_PITCH</FONT><BR/><FONT COLOR="#666666">OUT1_ADDR0</FONT>>];
+  out2 [label=<write channel 2<BR/><FONT COLOR="#666666">OUT2_PITCH</FONT><BR/><FONT COLOR="#666666">OUT2_ADDR0-3</FONT>>];
+  win -> out0 [taillabel="W0", labeldistance=2, labelangle=25, labelfontsize=10];
+  win -> out1 [taillabel="W1", labeldistance=2, labelangle=-25, labelfontsize=10];
+  sw -> out2;
+
+  { rank=same; out0; out1; out2; }
+  // line A beside line B's first block
+  { rank=same; win; scale; }
+}
