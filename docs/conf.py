@@ -10,6 +10,7 @@ copyright = "2026, Arne Baeyens"
 
 extensions = [
     "myst_parser",  # support Markdown files
+    "sphinx.ext.graphviz",  # render the .dot figures at build time
 ]
 source_suffix = {
     ".rst": "restructuredtext",

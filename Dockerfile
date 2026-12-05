@@ -78,6 +78,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     # --- the C sources' autoformatter (.clang-format: 115 columns) ---
     clang-format \
     # --- documentation ---
+    graphviz \
     python3-myst-parser \
     python3-sphinx \
     python3-sphinx-rtd-theme \
