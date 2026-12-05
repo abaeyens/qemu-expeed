@@ -61,7 +61,7 @@ void sensor_readout(const SensorScene *sc, uint32_t in_w, uint32_t in_h, uint32_
         for (uint32_t x = 0; x < in_w; x++) {
             const int64_t bx = x0 + (int64_t)(x >> 1) * 2 * fx + (x & 1);
             float sum = 0;
-            for (uint32_t k = 0; k < fy; k++) { /* the f x f pixels of this colour in the 2f x 2f block */
+            for (uint32_t k = 0; k < fy; k++) { /* the f x f pixels of this color in the 2f x 2f block */
                 const uint16_t *row = sc->px + (size_t)clampu(by + 2 * k, sc->h - 1) * sc->w;
                 for (uint32_t l = 0; l < fx; l++) {
                     sum += row[clampu(bx + 2 * l, sc->w - 1)];

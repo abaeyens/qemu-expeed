@@ -12,7 +12,7 @@
 
 #include <stdint.h>
 
-#define DOOM_PLANE_C       0x90240000u  /* the overlay plane colour buffer */
+#define DOOM_PLANE_C       0x90240000u  /* the overlay plane color buffer */
 #define DOOM_PLANE_A       0x903a0000u  /* ... and its alpha */
 #define DOOM_LOG           0x90450000u  /* the printf ring: a write index and then the text */
 #define DOOM_LOG_SIZE      0x10000u
