@@ -6,7 +6,7 @@ digraph MIPU_WB {
          penwidth=1.2, height=0.5, margin="0.1,0.05"];
   edge  [fontname="Helvetica", fontsize=11, color="#1f1f1f", arrowsize=0.7, penwidth=1.2];
 
-  in      [label="input\ndecode", style="rounded,filled", fillcolor="#f0f0f0"];
+  in      [label="noise\nreduction", style="rounded,filled", fillcolor="#f0f0f0"];
   in_off  [label=<<FONT COLOR="#666666">RGGB_IN_</FONT><BR/><FONT COLOR="#666666">OFFSET_*</FONT>>];
   out_off [label=<<FONT COLOR="#666666">RGGB_OUT_</FONT><BR/><FONT COLOR="#666666">OFFSET_*</FONT>>];
 
@@ -14,7 +14,7 @@ digraph MIPU_WB {
   gain [label="RGGB_\nGAIN_*  ", shape=triangle, orientation=270, width=1.1, height=1.1, fixedsize=true,
         fontsize=10, fontcolor="#666666", fillcolor="#fde2c4", color="#b35c00"];
   add  [label="+", shape=circle, width=0.4, height=0.4, fixedsize=true, fillcolor="#e8e8e8"];
-  out  [label="noise\nreduction", style="rounded,filled", fillcolor="#f0f0f0"];
+  out  [label="demosaic", style="rounded,filled", fillcolor="#f0f0f0"];
 
   in -> sub [headlabel="+ ", labeldistance=1.2];
   in_off -> sub [headlabel="+ ", labeldistance=1.2];

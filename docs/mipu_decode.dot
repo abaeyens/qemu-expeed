@@ -13,7 +13,7 @@ digraph MIPU_DECODE {
   un14   [label="unpack\n14-bit"];
   un12   [label="unpack\n12-bit"];
   sw     [label=<switch<BR/><FONT COLOR="#666666">RAW_FMT</FONT>>, height=1.4];
-  out    [label="black level,\nwhite balance", style="rounded,filled", fillcolor="#f0f0f0"];
+  out    [label="noise\nreduction", style="rounded,filled", fillcolor="#f0f0f0"];
 
   raw_in -> dpcm -> lut;
   raw_in -> un14;

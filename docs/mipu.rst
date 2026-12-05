@@ -14,7 +14,7 @@ MIPU's overall data flow block diagram:
 
 .. graphviz:: mipu.dot
    :alt: MIPU block diagram,
-         the raw input passes input decode, black level and white balance, noise reduction,
+         the raw input passes input decode, noise reduction, black level and white balance,
          and CA correction on the Bayer images, then demosaic (Bayer to RGB),
          followed by color and tone, a second time noise reduction (this time in YCbCr space),
          sharpening, and a final output crop.
@@ -38,8 +38,8 @@ Current block reverse engineering status (-- = no, ● = ok, ●● = good):
 Block name                     Status
 =============================  ======
 input decode                   ●
-black level, white balance     ●●
 noise reduction                --
+black level, white balance     ●●
 demosaic, lateral CA           --
 color and tone                 ●
 noise reduction, sharpening    --
@@ -83,6 +83,11 @@ The frame passes these stages, in this order as far as known:
       :caption: Input decode.
                 Diagram source: :download:`mipu_decode.dot`.
 
+#. **Bayer noise reduction**
+   Exact processing unclear,
+   judging from a comparison between the raw frontend output and the saved NEF
+   this is some kind of dynamic hot pixel suppression.
+
 #. **Black level and white balance**
    For each Bayer sensel, an offset before the gain (``RGGB_IN_OFFSET_*``),
    the gain itself (``RGGB_GAIN_*``) and an offset after it (``RGGB_OUT_OFFSET_*``).
@@ -95,10 +100,6 @@ The frame passes these stages, in this order as far as known:
       :caption: Black level and white balance.
                 Diagram source: :download:`mipu_wb.dot`.
 
-#. **Bayer noise reduction**
-   Exact processing unclear,
-   judging from a comparison between the raw frontend output and the saved NEF
-   this is some kind of dynamic hot pixel suppression.
 #. **Demosaic**, probably with correction of lateral chromatic aberration.
 #. **Color and tone**
    This block is responsible for applying most of the look, what Nikon calls *Picture Controls*.
