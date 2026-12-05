@@ -21,7 +21,6 @@
 
 #define MIPU_BASE      0x20380000
 #define MIPU_CH1       0x00040000
-#define MIPU_STATUS    0x24
 #define MIPU_SPI0      67
 #define MIPU_REGS      MIPU_MODEL_REGS
 #define MIPU_JOB_US    1000
@@ -424,7 +423,7 @@ static uint64_t mipu_read(void *opaque, hwaddr off, unsigned size)
     Expeed6MipuState *s = opaque;
     int ch = (off >= MIPU_CH1) ? 1 : 0;
     hwaddr o = off - (ch ? MIPU_CH1 : 0);
-    uint64_t v = (o == MIPU_STATUS) ? s->status[ch] : (o < MIPU_REGS) ? s->regs[ch][o / 4] : ~0ULL;
+    uint64_t v = (o == MIPU_STATUS_REG) ? s->status[ch] : (o < MIPU_REGS) ? s->regs[ch][o / 4] : ~0ULL;
     return v;
 }
 
@@ -433,21 +432,21 @@ static void mipu_write(void *opaque, hwaddr off, uint64_t val, unsigned size)
     Expeed6MipuState *s = opaque;
     int ch = (off >= MIPU_CH1) ? 1 : 0;
     hwaddr o = off - (ch ? MIPU_CH1 : 0);
-    if (o == MIPU_STATUS) {
+    if (o == MIPU_STATUS_REG) {
         s->status[ch] &= ~(uint32_t)val;
     } else {
         if (o < MIPU_REGS) {
             s->regs[ch][o / 4] = val;
         }
-        if (o == 0x08 && (val & 1)) {
+        if (o == MIPU_START_REG && (val & 1)) {
             timer_mod(s->job_timer[ch], qemu_clock_get_us(QEMU_CLOCK_VIRTUAL) + MIPU_JOB_US);
         }
-        if (o == 0x0c && (val & 1) && s->streaming[ch]) {
+        if (o == MIPU_STOP_REG && (val & 1) && s->streaming[ch]) {
             mipu_stream_end(s, ch);
             s->status[ch] |= MIPU_ST_STOPPED;
-        } else if (o == 0x00 && val == 3) {
+        } else if (o == MIPU_CH_CTRL_REG && val == 3) {
             mipu_stream_end(s, ch);
-        } else if (o == 0x84 && val == 0 && s->streaming[ch]) {
+        } else if (o == MIPU_RUN_REG && val == 0 && s->streaming[ch]) {
             s->stream_halt[ch] = true;
         }
     }

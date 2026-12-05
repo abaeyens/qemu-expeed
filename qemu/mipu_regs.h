@@ -37,6 +37,26 @@ static inline uint16_t mipu_regs_table(const uint32_t *regs, unsigned reg, unsig
     mipu_regs_get(regs, MIPU_##F##_REG + (i) * MIPU_##F##_STRIDE, MIPU_##F##_SHIFT, MIPU_##F##_BITS)
 #define MIPU_TABLE(regs, F, i) mipu_regs_table(regs, MIPU_##F##_REG, i)
 
+/* CH_CTRL: Channel Control; 3 resets the channel, which also ends a running stream, other values not seen */
+#define MIPU_CH_CTRL_REG   0x0
+#define MIPU_CH_CTRL_SHIFT 0
+#define MIPU_CH_CTRL_BITS  32
+/* START: Start; 1 starts the job */
+#define MIPU_START_REG   0x8
+#define MIPU_START_SHIFT 0
+#define MIPU_START_BITS  1
+/* STOP: Stop; 1 stops a running stream after the current frame */
+#define MIPU_STOP_REG   0xc
+#define MIPU_STOP_SHIFT 0
+#define MIPU_STOP_BITS  1
+/* PRE_START: Pre-Start; role unknown, except that the firmware writes 1 here just before START, ! NOT MODELED ! */
+#define MIPU_PRE_START_REG   0x10
+#define MIPU_PRE_START_SHIFT 0
+#define MIPU_PRE_START_BITS  1
+/* STATUS: Status; bits 0 and 1 job ended, bit 12 finished a stream frame, write 1 to clear */
+#define MIPU_STATUS_REG   0x24
+#define MIPU_STATUS_SHIFT 0
+#define MIPU_STATUS_BITS  32
 /* FRAME_W: Frame Width; pixels per row of the whole input frame */
 #define MIPU_FRAME_W_REG   0x48
 #define MIPU_FRAME_W_SHIFT 16
@@ -45,6 +65,10 @@ static inline uint16_t mipu_regs_table(const uint32_t *regs, unsigned reg, unsig
 #define MIPU_FRAME_H_REG   0x48
 #define MIPU_FRAME_H_SHIFT 0
 #define MIPU_FRAME_H_BITS  16
+/* RUN: Run; 0 halts a running stream at the next frame end */
+#define MIPU_RUN_REG   0x84
+#define MIPU_RUN_SHIFT 0
+#define MIPU_RUN_BITS  32
 /* IN_MODE: Input Mode; 3 on every stream job seen, 1 or 0 on one-shots; bit 1 assumed to be the stream bit */
 #define MIPU_IN_MODE_REG   0xa0
 #define MIPU_IN_MODE_SHIFT 0
