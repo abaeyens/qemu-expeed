@@ -10,7 +10,7 @@ digraph MIPU_TONE {
   cmat   [label=<3×3<BR/>matrix<BR/><FONT COLOR="#666666">CMAT_0-8</FONT>>, fillcolor="#e6dcf5", color="#6a3fb0"];
   offset [label=<<FONT COLOR="#666666">TONE_</FONT><BR/><FONT COLOR="#666666">OFFSET</FONT>>];
   sub    [label="+", shape=circle, width=0.45, height=0.45, fixedsize=true, fillcolor="#e8e8e8"];
-  curves [label=<1D lookup<BR/>per channel<BR/><FONT COLOR="#666666">TONE_lookup_</FONT><BR/><FONT COLOR="#666666">R/G/B</FONT>>, fillcolor="#d6e6f8", color="#1f5fa8"];
+  curves [label=<1D lookup<BR/>per channel<BR/><FONT COLOR="#666666">TONE_LUT_</FONT><BR/><FONT COLOR="#666666">R/G/B</FONT>>, fillcolor="#d6e6f8", color="#1f5fa8"];
   ycc    [label=<3×3<BR/>matrix<BR/><FONT COLOR="#666666">RGB2YCC_</FONT><BR/><FONT COLOR="#666666">MAT_0-8</FONT>>, fillcolor="#e6dcf5", color="#6a3fb0"];
   gains  [label="luma-\ndependent\ngains"];
   out    [label="noise\nreduction,\nsharpening", style="rounded,filled", fillcolor="#f0f0f0"];

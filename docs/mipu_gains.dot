@@ -1,6 +1,6 @@
 // MIPU luma-dependent gains: luma and chroma each scaled by a gain looked up from luma,
 // two tables weighted by Y2X_GAIN_TABLE_WEIGHT_A/B,
-// and the chroma gain is looked up from the luma after its own gain
+// both looked up from the incoming luma.
 digraph MIPU_GAINS {
   graph [rankdir=LR, splines=ortho, nodesep=0.2, ranksep=0.3, bgcolor="white", pad=0.15,
          fontname="Helvetica", fontsize=13, newrank=true];
@@ -11,7 +11,7 @@ digraph MIPU_GAINS {
   y_in  [label="Y", style="rounded,filled", fillcolor="#f0f0f0"];
   c_in  [label="CbCr", style="rounded,filled", fillcolor="#f0f0f0"];
   node [shape=point, width=0.08, height=0.08, fillcolor="#1f1f1f"];
-  y_pt; y2_pt;
+  y_pt;
 
   node [shape=box, width=0, height=0.5, fillcolor="#d6e6f8", color="#1f5fa8"];
   ya [label=<1D lookup<BR/><FONT COLOR="#666666">Y2Y_GAIN_</FONT><BR/><FONT COLOR="#666666">TABLE_A</FONT>>];
@@ -44,11 +44,10 @@ digraph MIPU_GAINS {
   yb -> wyb -> ysum;
   y_pt -> ymul;
   ysum -> ymul;
-  ymul -> y2_pt [arrowhead=none];
-  y2_pt -> y_out;
+  ymul -> y_out;
 
-  // the chroma gain, looked up from the gained luma
-  y2_pt -> ca; y2_pt -> cb;
+  // the chroma gain
+  y_pt -> ca; y_pt -> cb;
   ca -> wca -> csum;
   cb -> wcb -> csum;
   c_in -> cmul;

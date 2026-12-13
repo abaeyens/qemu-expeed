@@ -417,8 +417,8 @@ int mipu_model_develop(const MipuJob *j, MipuMem mem)
             float y = j->ycc[0] * g[0] + j->ycc[1] * g[1] + j->ycc[2] * g[2];
             float cb = j->ycc[3] * g[0] + j->ycc[4] * g[1] + j->ycc[5] * g[2];
             float cr = j->ycc[6] * g[0] + j->ycc[7] * g[1] + j->ycc[8] * g[2];
-            y *= y2x_gain_blend(j->y2y_gain, j->y2x_gain_weight, y);
             const float cs = y2x_gain_blend(j->y2c_gain, j->y2x_gain_weight, y);
+            y *= y2x_gain_blend(j->y2y_gain, j->y2x_gain_weight, y);
             cb *= cs;
             cr *= cs;
             yrow[2 * qx] = yrow[2 * qx + 1] = clamp8(255.0f * y);

@@ -136,7 +136,7 @@ The frame passes these stages, in this order as far as known:
      It's probably possible to use another matrix pair
      to apply the RGB curves in a wider color space, for example ProPhoto RGB.
    - For the luma-dependent gains, not sure whether the luma lookup value for chroma
-     is after (as drawn above) or before ``Y2Y_GAIN_TABLE_*`` gets applied.
+     is before (as drawn above) or after ``Y2Y_GAIN_TABLE_*`` gets applied.
    - Possibly, local adjustments such as Nikon's Active D-Lighting (ADL)
      get applied as part of the gain table.
 
