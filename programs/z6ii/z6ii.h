@@ -261,9 +261,23 @@ static inline void z6ii_dcache_invalidate(uint32_t base, uint32_t len)
     __asm__ volatile("dsb" : : : "memory");
 }
 
+/**
+ * Whether the given slot has a card inserted
+ * @slot: the card slot, 0 for slot A (XQD/CFexpress), 1 for slot B (SD)
+ */
+static inline int z6ii_card_is_present(int slot)
+{
+    return ((int (*)(int))0x10484f97)(slot) != 0;
+}
+
 static inline int32_t z6ii_file_open(const char *path)
 {
     return ((int32_t (*)(const char *, int32_t, int32_t))0x105c1717)(path, 0, 0x20);
+}
+
+static inline int32_t z6ii_file_create(const char *path)
+{
+    return ((int32_t (*)(const char *, int32_t, int32_t))0x105c1717)(path, 0x101, 0x20);
 }
 
 static inline int32_t z6ii_file_read(int32_t h, void *buf, uint32_t len, uint32_t *got)
@@ -276,6 +290,18 @@ static inline int32_t z6ii_file_read(int32_t h, void *buf, uint32_t len, uint32_
 static inline int32_t z6ii_file_close(int32_t h)
 {
     return ((int32_t (*)(int32_t))0x105c1749)(h);
+}
+
+static inline int32_t z6ii_file_write(int32_t h, const void *src, uint32_t len, uint32_t *put)
+{
+    uint32_t req[4] = { 1, (uint32_t)(uintptr_t)src, len, 0 };
+    *put = 0;
+    return ((int32_t (*)(int32_t, uint32_t *, uint32_t, uint32_t *))0x105c17e5)(h, req, len, put);
+}
+
+static inline int32_t z6ii_file_delete(const char *path)
+{
+    return ((int32_t (*)(const char *))0x105c18ed)(path);
 }
 
 #define Z6II_DISPENG   0x20140000u
