@@ -51,7 +51,7 @@ if [ ! -f out/eg1850_mas_01700 ]; then
     echo "run_emulator.sh: no firmware image at out/eg1850_mas_01700 -- run scripts/unpack_fw_update.py Z6_2_0170.bin" >&2
     exit 1
 fi
-FLASH_ARGS=(--image out/eg1850_mas_01700 -o "$OUT/flash.img")
+FLASH_ARGS=(--image out/eg1850_mas_01700 -o "$OUT/flash.img" --synthetic-banks)
 if [ -n "$SETTINGS_DUMP" ]; then
     FLASH_ARGS+=(--settings-dump "$SETTINGS_DUMP")
     for kv in ${SETTINGS:-}; do FLASH_ARGS+=(--setting "$kv"); done
@@ -83,7 +83,7 @@ if [ "${SLAVE:-$SLAVE_DEFAULT}" = 1 ]; then
         echo "  (or SLAVE=0)" >&2
         exit 1
     fi
-    python3 scripts/make_flash_image.py --image out/eg1850_sla_01700 --banks none -o "$OUT/flash_sla.img" >/dev/null
+    python3 scripts/make_flash_image.py --image out/eg1850_sla_01700 -o "$OUT/flash_sla.img" >/dev/null
     # with the slave, the machine also runs the DualEngine data link,
     # the slave's PCIe link to the SD host and its card-subsystem power-good loop
     export Z6II_SLAVE="$OUT/flash_sla.img"

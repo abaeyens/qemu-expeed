@@ -3,19 +3,34 @@
 # This work is licensed under the terms of the GNU GPL, version 2 or later.
 # See the COPYING file in the top-level directory.
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Assemble the flash image the emulated camera boots from (Z6II_FLASH, Z6II_SLAVE).
+"""Assemble a flash image to boot the emulator with (Z6II_FLASH, Z6II_SLAVE).
 
-The image is the content of the camera's 64 MB NOR flash at 0x10000000: the firmware image at 0x10020000 and, above
-it, the synthetic parameter banks (synth_param_banks.py) the boot restores its reserved regions from, with,
-optionally, the user settings region written from a settings-store dump with KEY=VALUE settings stored over it
-(settings_region.py; default_settings.py makes the dump).
+The produced image consists of a bootloader (128 kB),
+the actual firmware (several MB)
+and, in case of the master image, several parameter banks
+which contain fixed settings, factory calibration and user settings.
 
-If desired, one can provide a dumped bootloader, otherwise the stand-in bootloader
-which just jumps directly to the image base gets used.
+Concerning the bootloader (--bootloader),
+provide one (e.g. dumped from a real camera), or omit to use the stand-in bootloader
+(= one instruction to jump directly to the image base).
 
+Select the firmware image (required) with --image.
+
+For the parameter banks, preferably use a camera dump file (`--params`)
+because the Nikon firmware is rather sensitive to the exact contents.
+Alternatively, run with `--synthetic-banks` to use replacement content instead
+(should be sufficient to get the emulator to live view).
+
+Concerning the user settings,
+use a particular user setting dump, like `--settings-dump`,
+and overlay it with key-value pairs like `--setting 0x1701=3`.
+
+Finally, to build a slave image, omit both `--params` and `--synthetic-banks`.
+
+Example usages:
   python3 scripts/make_flash_image.py --image out/eg1850_mas_01700 -o out/flash.img \\
-      --settings-dump out/default_settings_store.bin --setting 0x1701=3
-  python3 scripts/make_flash_image.py --image out/eg1850_sla_01700 --banks none -o out/flash_sla.img
+      --synthetic-banks --settings-dump out/default_settings_store.bin --setting 0x1701=3
+  python3 scripts/make_flash_image.py --image out/eg1850_sla_01700 -o out/flash_sla.img
 """
 import argparse
 import os
@@ -30,6 +45,7 @@ from param_flash import Layout  # noqa: E402
 
 FLASH_BASE, FLASH_SIZE = 0x10000000, 0x04000000
 IMAGE_ADDR = 0x10020000  # the firmware image's load base
+PARAMS_ADDR = 0x12960000  # address of the first parameter area
 # Bootloader stand-in: ldr pc, [pc, #-4] to IMAGE_ADDR (sits by definition at FLASH_BASE)
 BOOT_STUB = struct.pack("<II", 0xE51FF004, IMAGE_ADDR)
 
@@ -69,10 +85,15 @@ def main():
     ap.add_argument("--image", required=True, help="the firmware image (unpack_fw_update.py)")
     ap.add_argument("-o", "--out", required=True, help="the flash image to write")
     ap.add_argument(
-        "--banks",
-        choices=("synthetic", "none"),
-        default="synthetic",
-        help="the parameter banks: the synthetic ones (default), or none (the slave has no banks)",
+        "--params",
+        metavar="FILE",
+        help=f"use this file as parameter area, "
+        f"should be {FLASH_BASE + FLASH_SIZE - PARAMS_ADDR:#x} bytes ",
+    )
+    ap.add_argument(
+        "--synthetic-banks",
+        action="store_true",
+        help="use synthetic parameter banks as parameter area (omit for the slave image)",
     )
     ap.add_argument(
         "--settings-dump",
@@ -93,32 +114,52 @@ def main():
         help="bootloader dump file (default: jump to the image)",
     )
     a = ap.parse_args()
+    if a.params and a.synthetic_banks:
+        sys.exit("--params and --synthetic-banks exclude each other")
     if a.setting and not a.settings_dump:
         sys.exit("--setting needs --settings-dump")
-    if a.settings_dump and a.banks == "none":
-        sys.exit("--settings-dump needs the parameter banks")
+    if a.settings_dump and not (a.params or a.synthetic_banks):
+        sys.exit("--settings-dump needs --params or --synthetic-banks")
 
     with open(a.image, "rb") as f:
         image = f.read()
+    params = None
+    if a.params:
+        with open(a.params, "rb") as f:
+            params = bytearray(f.read())
+        size = FLASH_BASE + FLASH_SIZE - PARAMS_ADDR
+        if len(params) != size:
+            sys.exit(f"{a.params}: {len(params):#x} bytes, the parameter area is {size:#x}")
     banks = {}
-    if a.banks == "synthetic":
+    if a.params or a.synthetic_banks:
         try:
             layout = Layout.from_image(image)
-            flash = synth_param_banks.flash(layout)
+            lowest = min(b.base for b in layout.banks())
+            if params is not None and lowest != PARAMS_ADDR:
+                raise ValueError(
+                    f"the lowest bank is at {lowest:#x}, the parameter area at {PARAMS_ADDR:#x}"
+                )
+            journal = {}
             if a.settings_dump:
                 with open(a.settings_dump, "rb") as f:
                     store = f.read()
                 settings = [settings_region.parse_setting(t) for t in a.setting]
-                for base, content in settings_region.journal(
-                    layout, image, store, settings
-                ).items():
+                journal = settings_region.journal(layout, image, store, settings)
+            if params is not None:
+                for base, content in journal.items():
+                    params[base - PARAMS_ADDR : base - PARAMS_ADDR + len(content)] = content
+                banks = {PARAMS_ADDR: bytes(params)}
+            else:
+                flash = synth_param_banks.flash(layout)
+                for base, content in journal.items():
                     flash.put_bank(base, content)
+                banks = flash.images()
         except ValueError as e:
             sys.exit(f"{a.image}: {e}")
-        banks = flash.images()
     boot = read_boot(a.bootloader) if a.bootloader else BOOT_STUB
+    what = f"the parameter area of {a.params}" if params is not None else f"{len(banks)} banks"
     assemble(a.out, image, banks, boot)
-    print(f"{a.out}: the image and {len(banks)} banks" + "".join(f", {t}" for t in a.setting))
+    print(f"{a.out}: the image and {what}" + "".join(f", {t}" for t in a.setting))
 
 
 if __name__ == "__main__":
