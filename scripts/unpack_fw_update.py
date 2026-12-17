@@ -12,11 +12,13 @@ import hashlib
 import os
 import re
 import struct
+import sys
 
 import numpy as np
 
-# Z6_2_0170.bin
-FIRMWARE_SHA256 = "5a9640b4c07abe1ecbf5a52655cbec6b893bba045bb2a1a1d21055b9f8f9d06d"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import known_hashes  # noqa: E402
+
 FIRMWARE_CS_PATH = "/opt/nikon-firmware-tools/Firmware.cs"  # fetched by the Dockerfile
 DECODE_OFFSET = 0x20
 COMPONENTS = ("eg1850_mas_01700", "eg1850_sla_01700")  # the master and slave Expeed images
@@ -77,7 +79,7 @@ def main():
     args = ap.parse_args()
 
     data = open(args.firmware, "rb").read()
-    if hashlib.sha256(data).hexdigest() != FIRMWARE_SHA256:
+    if hashlib.sha256(data).hexdigest() != known_hashes.NIKON_UPDATE["Z_6II"]["1.70"]:
         raise SystemExit(
             f"{args.firmware} is not the Z6II firmware update 1.70 (Z6_2_0170.bin): its sha256 differs"
         )
