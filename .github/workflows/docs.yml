@@ -27,6 +27,7 @@ jobs:
       - name: Check the generated sitemap.xml
         run: |
           grep -q '<loc>https://qemu-expeed.arnebaeyens.com/index.html</loc>' docs/build/sitemap.xml
+          grep -q '^Sitemap: https://qemu-expeed.arnebaeyens.com/sitemap.xml$' docs/build/robots.txt
       - uses: actions/upload-pages-artifact@v5
         with:
           path: docs/build

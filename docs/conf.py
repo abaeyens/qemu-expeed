@@ -29,6 +29,9 @@ templates_path = ["_templates"]
 html_theme = "sphinx_rtd_theme"
 html_baseurl = "https://qemu-expeed.arnebaeyens.com/"
 html_title = "qemu-expeed"
+
+# Additional files to put in the site root
+html_extra_path = ["_extra"]
 # Skip the empty genindex.html
 html_use_index = False
 
