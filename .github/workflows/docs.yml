@@ -21,8 +21,12 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            graphviz python3-sphinx python3-sphinx-rtd-theme python3-myst-parser
+            graphviz python3-myst-parser python3-sphinx \
+            python3-sphinx-rtd-theme python3-sphinx-sitemap
       - run: sphinx-build -W --keep-going docs docs/build
+      - name: Check the generated sitemap.xml
+        run: |
+          grep -q '<loc>https://qemu-expeed.arnebaeyens.com/index.html</loc>' docs/build/sitemap.xml
       - uses: actions/upload-pages-artifact@v5
         with:
           path: docs/build

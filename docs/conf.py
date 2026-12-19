@@ -12,6 +12,7 @@ extensions = [
     "myst_parser",  # support Markdown files
     "sphinx.ext.extlinks",  # the :source: role below
     "sphinx.ext.graphviz",  # render the .dot figures at build time
+    "sphinx_sitemap",  # creates sitemap.xml
 ]
 source_suffix = {
     ".rst": "restructuredtext",
@@ -28,6 +29,8 @@ templates_path = ["_templates"]
 html_theme = "sphinx_rtd_theme"
 html_baseurl = "https://qemu-expeed.arnebaeyens.com/"
 html_title = "qemu-expeed"
+# Skip the empty genindex.html
+html_use_index = False
 
 # "Edit on GitHub" link on every page
 html_context = {
@@ -48,6 +51,9 @@ extlinks = {
 }
 
 graphviz_output_format = "svg"
+
+# Plain page URLs in sitemap.xml
+sitemap_url_scheme = "{link}"
 
 # Allow anchors on Markdown headings up to `##`
 myst_heading_anchors = 2
@@ -80,5 +86,15 @@ def _github_alerts(app, doctree):
         quote.replace_self(_GITHUB_ALERTS[match[1]]("", *quote.children))
 
 
+def _sitemap_exclude_search(app, exception):
+    """Exclude the search page from sitemap.xml
+    because Ubuntu 24.04's sphinx-sitemap 2.2.0 lacks the `sitemap_excludes` option
+    """
+    if "search.html" in app.sitemap_links:
+        app.sitemap_links.remove("search.html")
+
+
 def setup(app):
     app.connect("doctree-read", _github_alerts)
+    # before sphinx-sitemap writes sitemap.xml at the default priority 500
+    app.connect("build-finished", _sitemap_exclude_search, priority=400)

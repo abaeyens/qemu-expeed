@@ -82,6 +82,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     python3-myst-parser \
     python3-sphinx \
     python3-sphinx-rtd-theme \
+    python3-sphinx-sitemap \
     # --- housekeeping ---
     git \
     less \
