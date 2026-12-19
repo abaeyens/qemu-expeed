@@ -95,8 +95,6 @@ static void load_flash(AddressSpace *as, const char *path)
 /*
  * map memory a second time at 0x0
  * used to provide the bootloader at the ARM core's native reset address
- * TODO: figure out the Z 6II's exact boot sequence,
- *       confirm whether it indeed has this remapping.
  */
 static void z6ii_map_reset_alias(MemoryRegion *root, MemoryRegion *image, const char *name)
 {

@@ -8,6 +8,10 @@
 :maxdepth: 2
 
 Introduction <self>
+flash_layout
+build_flash_images
+run_emulator
+run_doom_in_emulator
 run_doom_on_camera
 image_processing_pipeline
 ```
