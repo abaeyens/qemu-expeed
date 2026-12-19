@@ -20,25 +20,51 @@
 #
 # Usage:
 #
-#   scripts/emu/default_settings.sh [OUTFILE]      # default: out/default_settings_store.bin
+#   [FLASH=path] scripts/emu/default_settings.sh [OUTFILE]      # default: out/default_settings_store.bin
+#
+# Set FLASH to the image the emulator should boot from
+# (for example, created with programs/flash_dump, FLASHMAS.BIN),
+# in this case this script will temporarily copy that flash,
+# erase any present user settings and boot from that.
+# Note: the generated settings depend slightly on body-specific parameters.
+# If FLASH is not set, boots from a temporary flash image constructed from
+# an extracted master firmware (out/eg1850_mas_01700) with synthetic parameter banks.
 #
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 cd "$ROOT"
 OUTFILE="${1:-out/default_settings_store.bin}"
-mkdir -p "$(dirname "$OUTFILE")" out/default_boot
-if [ ! -f out/eg1850_mas_01700 ]; then
-    echo "default_settings.sh: no firmware image at out/eg1850_mas_01700 -- run scripts/unpack_fw_update.py Z6_2_0170.bin" >&2
+if [ -n "${FLASH:-}" ] && [ ! -f "$FLASH" ]; then
+    echo "default_settings.sh: no flash dump at FLASH=$FLASH" >&2
     exit 1
 fi
-python3 scripts/make_flash_image.py --image out/eg1850_mas_01700 -o out/default_boot/flash.img --synthetic-banks >/dev/null
-rm -f "$OUTFILE.tmp"
-FLASH=out/default_boot/flash.img DIAL=01 SLAVE=0 CARD=0 "$HERE/run_emulator.sh" none out/default_boot \
-    --snap "20:0xc253d000:0x6c000:$OUTFILE.tmp" >/dev/null
-if [ ! -s "$OUTFILE.tmp" ]; then
-    echo "default_settings.sh: the dump was not written; see out/default_boot/run.txt" >&2
+mkdir -p "$(dirname "$OUTFILE")"
+WORK="$(mktemp -d -t default_settings.XXXXXX)"
+trap 'if [ $? = 0 ]; then rm -rf "$WORK"; else echo "default_settings.sh: kept $WORK" >&2; fi' EXIT
+
+if [ -n "${FLASH:-}" ]; then
+    # the dump's parts: its bootloader, firmware image and parameter area
+    ln -s "$(realpath "$FLASH")" "$WORK/FLASHMAS.BIN"
+    python3 scripts/split_flash_dump.py "$WORK/FLASHMAS.BIN" > "$WORK/split.txt"
+    if ! grep -q ": firmware: Z_6II 1.70$" "$WORK/split.txt"; then
+        echo "default_settings.sh: warning: $FLASH does not hold Z 6II firmware 1.70" >&2
+    fi
+    IMAGE_ARGS=(--bootloader "$WORK/bootloader.bin" --image "$WORK/firmware.bin" --params "$WORK/params.bin")
+else
+    if [ ! -f out/eg1850_mas_01700 ]; then
+        echo "default_settings.sh: no firmware image at out/eg1850_mas_01700 -- run scripts/unpack_fw_update.py Z6_2_0170.bin" >&2
+        echo "  (or FLASH=path, a camera's flash dump)" >&2
+        exit 1
+    fi
+    IMAGE_ARGS=(--image out/eg1850_mas_01700 --synthetic-banks)
+fi
+python3 scripts/make_flash_image.py "${IMAGE_ARGS[@]}" --erase-settings -o "$WORK/flash.img" >/dev/null
+FLASH="$WORK/flash.img" DIAL=01 SLAVE=0 CARD=0 "$HERE/run_emulator.sh" none "$WORK" \
+    --snap "20:0xc253d000:0x6c000:$WORK/store.bin" >/dev/null
+if [ ! -s "$WORK/store.bin" ]; then
+    echo "default_settings.sh: the dump was not written; see $WORK/run.txt" >&2
     exit 1
 fi
-mv "$OUTFILE.tmp" "$OUTFILE"
+mv "$WORK/store.bin" "$OUTFILE"
 echo "wrote $OUTFILE"

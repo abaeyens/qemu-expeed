@@ -24,6 +24,7 @@ Alternatively, run with `--synthetic-banks` to use replacement content instead
 Concerning the user settings,
 use a particular user setting dump, like `--settings-dump`,
 and overlay it with key-value pairs like `--setting 0x1701=3`.
+Or erase them with `--erase-settings` (so the firmware will boot with defaults).
 
 Finally, to build a slave image, omit both `--params` and `--synthetic-banks`.
 
@@ -109,6 +110,11 @@ def main():
         "for a cell wider than a word)",
     )
     ap.add_argument(
+        "--erase-settings",
+        action="store_true",
+        help="erase the user setting regions (holders 15 A and B)",
+    )
+    ap.add_argument(
         "--bootloader",
         metavar="DUMP",
         help="bootloader dump file (default: jump to the image)",
@@ -118,8 +124,10 @@ def main():
         sys.exit("--params and --synthetic-banks exclude each other")
     if a.setting and not a.settings_dump:
         sys.exit("--setting needs --settings-dump")
-    if a.settings_dump and not (a.params or a.synthetic_banks):
-        sys.exit("--settings-dump needs --params or --synthetic-banks")
+    if a.settings_dump and a.erase_settings:
+        sys.exit("--settings-dump and --erase-settings exclude each other")
+    if (a.settings_dump or a.erase_settings) and not (a.params or a.synthetic_banks):
+        sys.exit("--settings-dump and --erase-settings need --params or --synthetic-banks")
 
     with open(a.image, "rb") as f:
         image = f.read()
@@ -145,6 +153,8 @@ def main():
                     store = f.read()
                 settings = [settings_region.parse_setting(t) for t in a.setting]
                 journal = settings_region.journal(layout, image, store, settings)
+            elif a.erase_settings:
+                journal = settings_region.erased(layout)
             if params is not None:
                 for base, content in journal.items():
                     params[base - PARAMS_ADDR : base - PARAMS_ADDR + len(content)] = content
@@ -159,7 +169,8 @@ def main():
     boot = read_boot(a.bootloader) if a.bootloader else BOOT_STUB
     what = f"the parameter area of {a.params}" if params is not None else f"{len(banks)} banks"
     assemble(a.out, image, banks, boot)
-    print(f"{a.out}: the image and {what}" + "".join(f", {t}" for t in a.setting))
+    erased = ", the settings erased" if a.erase_settings else ""
+    print(f"{a.out}: the image and {what}{erased}" + "".join(f", {t}" for t in a.setting))
 
 
 if __name__ == "__main__":

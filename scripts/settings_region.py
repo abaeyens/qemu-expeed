@@ -105,3 +105,9 @@ def journal(layout, image, store, settings=()):
     if len(session) > size:
         raise ValueError(f"settings journal {len(session):#x} bytes overflows its {size:#x} bank")
     return {bank_a: bytes(session) + b"\xff" * (size - len(session)), bank_b: b"\xff" * size}
+
+
+def erased(layout):
+    """Return {bank: content} for user settings banks A and B filled with content 0xFF"""
+    holder = layout.holders[layout.regions[SETTINGS_REGION].holder]
+    return {bank: b"\xff" * holder.size for bank in holder.banks}
