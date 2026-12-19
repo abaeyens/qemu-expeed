@@ -4,14 +4,25 @@
 # See the COPYING file in the top-level directory.
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
-# Boot the emulator, ready for manual interaction. Usage:
+# Boot the emulator from a given master flash image, ready for manual interaction.
 #
-#   scripts/emu/run_emulator.sh [gtk|vnc=:N|none] [OUTDIR] [drive_poweron.py args...]
+# Usage:
+#
+#   FLASH=path scripts/emu/run_emulator.sh [gtk|vnc=:N|none] [OUTDIR] [drive_poweron.py args...]
+#
+# Set FLASH to the image the master Expeed should boot from.
+# One can create one by dumping a camera's full NOR (using programs/flash_dump, FLASHMAS.BIN)
+# or composing one using make_flash_image.py.
 #
 # Environment variables:
+#   FLASH          the master flash image to boot (required)
+#   DIAL           the mode dial position: 00 P, 01 S, 02 A, 03 M (default), 04-06 U1-U3
 #   NEF            the raw picture the sensor sees
-#   SETTINGS_DUMP  write the user settings region from this settings-store dump
-#   SETTINGS       with SETTINGS_DUMP: KEY=VALUE settings stored over it, space-separated
+#   SLAVE          whether to boot the slave Expeed too, from image out/eg1850_sla_01700 (default 1)
+#   CARD           whether to provide an XQD card (default 1)
+#   REC            whether to enable the movie recording hardware (default 0, needs CARD=1)
+#   VTIME          the icount shift (default 1 with the slave, 3 without)
+#   HANDOVER       duration in virtual seconds before the window's keys are handed over (default 12)
 
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -22,42 +33,24 @@ shift $(( $# > 2 ? 2 : $# ))
 mkdir -p "$OUT"
 cd "$ROOT"
 
-# The status fields the mock Ex MCU reports in every status block
-STATUS_FIELDS=(0x39=01)
-DEFAULT_DUMP=out/default_settings_store.bin
-CLOCK_SETTINGS="0x3700=hex:ea0701010c0000000000 0x3701=3 0x0508=0"
-export SETTINGS_DUMP="${SETTINGS_DUMP-$DEFAULT_DUMP}"
-if [ -n "$SETTINGS_DUMP" ]; then
-    if [ ! -f "$SETTINGS_DUMP" ]; then
-        echo "run_emulator.sh: no settings dump at $SETTINGS_DUMP" >&2
-        if [ "$SETTINGS_DUMP" = "$DEFAULT_DUMP" ]; then
-            echo "  make it once with: scripts/emu/default_settings.sh" >&2
-        fi
-        echo "  (or SETTINGS_DUMP= to boot with the firmware's default settings)" >&2
-        exit 1
-    fi
-    SETTINGS="${SETTINGS-$CLOCK_SETTINGS 0x1701=3 0x057a=1 0x0205=0xa8 0x0208=0xe0 0x020c=0xa8 0x0c08=0xe0 0x0c07=0 0x0525=6 0x050f=3 0x0c02=5 0x4805=5 0x0303=1 0x0306=1}"
-    STATUS_FIELDS+=(0x0f=03)
+# The flash image the machine boots
+if [ -z "${FLASH:-}" ]; then
+    echo "run_emulator.sh: FLASH=path names the flash image to boot (see the top of this script)" >&2
+    exit 1
 fi
+if [ ! -f "$FLASH" ] || [ "$(stat -c%s "$FLASH")" != $((0x4000000)) ]; then
+    echo "run_emulator.sh: FLASH=$FLASH is not a 64 MB flash image" >&2
+    exit 1
+fi
+export Z6II_FLASH="$FLASH"
+
+# The status fields the mock Ex MCU reports in every status block: the standby inhibit, and the mode dial
+STATUS_FIELDS=(0x39=01 "0x0f=${DIAL:-03}")
 FIELD_ARGS=()
 STATUS_ARGS=()
 for f in "${STATUS_FIELDS[@]}"; do FIELD_ARGS+=(--field "$f"); STATUS_ARGS+=(--status-field "$f"); done
 python3 "$HERE/exmcu_replies.py" "$OUT/exmcu" "${FIELD_ARGS[@]}"
 export Z6II_EXMCU_REPLY_DIR="${Z6II_EXMCU_REPLY_DIR:-$OUT/exmcu}"
-
-# The flash image the machine boots, assembled for this session:
-# the firmware image, the parameter banks and, with SETTINGS_DUMP, the user settings region
-if [ ! -f out/eg1850_mas_01700 ]; then
-    echo "run_emulator.sh: no firmware image at out/eg1850_mas_01700 -- run scripts/unpack_fw_update.py Z6_2_0170.bin" >&2
-    exit 1
-fi
-FLASH_ARGS=(--image out/eg1850_mas_01700 -o "$OUT/flash.img" --synthetic-banks)
-if [ -n "$SETTINGS_DUMP" ]; then
-    FLASH_ARGS+=(--settings-dump "$SETTINGS_DUMP")
-    for kv in ${SETTINGS:-}; do FLASH_ARGS+=(--setting "$kv"); done
-fi
-python3 scripts/make_flash_image.py "${FLASH_ARGS[@]}" >/dev/null
-export Z6II_FLASH="$OUT/flash.img"
 
 # The scene the front end makes every raw frame from
 NEF="${NEF:-sample_pictures/canoe.NEF}"

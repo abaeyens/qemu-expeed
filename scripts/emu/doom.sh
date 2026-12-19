@@ -6,7 +6,9 @@
 #
 # Play DOOM on the emulated camera:
 #
-#   scripts/emu/doom.sh [gtk|vnc=:N|none] [OUTDIR]   # default: gtk, out/doom_play
+#   FLASH=path scripts/emu/doom.sh [gtk|vnc=:N|none] [OUTDIR]   # default: gtk, out/doom_play
+#
+# Set FLASH to the master Expeed image to boot, see run_emulator.sh.
 #
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
