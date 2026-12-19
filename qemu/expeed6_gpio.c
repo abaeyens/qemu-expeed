@@ -22,6 +22,8 @@ static const struct {
 } gpio_in_ports[] = {
     { 0x28, 0xefff },
     { 0x14, 0x47ff },
+    /* pin 0x76, read by DSC BootLoader, on the master Expeed measured to be low */
+    { 0x1c, 0xfdff },
 };
 
 #define GPIO_ECHO_OFF 0x18
