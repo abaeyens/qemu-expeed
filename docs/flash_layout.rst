@@ -18,7 +18,8 @@ parameters      0x02960000     23 MiB   various parameters and settings
 The Expeed 6 maps this flash at both 0x0 and 0x10000000.
 The bootloader carries the mark "DSC BootLoader Ver 0.03"
 and by default jumps to 0x10020000, i.e. into the main firmware.
-However, if the Expeed's pin 0x76 is held high, it looks whether the memory card
+However, if the Expeed's pin 0x76 is held high [#f1]_,
+it looks whether the memory card
 contains a file named ``SAPP*.BIN`` and if so loads it into RAM and executes it.
 (This is simplified, in reality the bootloader's behavior is more complex.)
 
@@ -57,3 +58,9 @@ to manipulate (partial) flash images (see their doc strings for how to use them)
 - :source:`scripts/split_flash_dump.py`: split a 64 MB image in the three regions mentioned above
 - :source:`scripts/make_flash_image.py`: the reverse
 - :source:`scripts/emu/default_settings.sh`: dumpes the firmware's default user settings
+
+.. rubric:: Footnotes
+
+.. [#f1] This is done by the MCU which checks a set of buttons at power-on.
+         For the Z 6II the button combination is
+         **AF-ON** + **movie-record** + (**Fn1** or **Fn2**).
