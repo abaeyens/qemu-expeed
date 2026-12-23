@@ -176,6 +176,9 @@ int64_t expeed6_fe_frame_ns(AddressSpace *as, int64_t fallback_ns);
 /* expeed6_counter.c: the free-running counter */
 void expeed6_install_counter(MemoryRegion *root);
 
+/* expeed6_ddr.c: the DDR controllers at 0x20030000 and 0x20050000 */
+void expeed6_install_ddr(MemoryRegion *root);
+
 /* expeed6_crg.c: the clock-and-reset generator and the event FIFO (GIC 250) */
 void expeed6_install_crg(MemoryRegion *root, DeviceState *gic);
 

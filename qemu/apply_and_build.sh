@@ -22,6 +22,7 @@ EG_FILES=(
   expeed6_iip.c
   expeed6_jpeg.c
   expeed6_counter.c expeed6_crg.c expeed6_uart.c expeed6_sysctl.c expeed6_cd.c expeed6_hdmi.c
+  expeed6_ddr.c
   expeed6_xqd.c
   expeed6_xdmac.c expeed6_dsp.c
   expeed6_extint.c expeed6_gpio.c expeed6_idmac.c expeed6_lli.c expeed6_sio.c expeed6_sio.h

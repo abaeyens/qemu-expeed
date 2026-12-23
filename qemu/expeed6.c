@@ -451,6 +451,7 @@ void expeed6_install_soc(MemoryRegion *root, AddressSpace *as, DeviceState *gic,
     map_allones(root, "expeed6.periph20", 0x20000000, 0x05000000);
 
     expeed6_install_counter(root);
+    expeed6_install_ddr(root);
 
     map_allones(root, "expeed6.periph2c", 0x2C000000, 0x01000000);
 
