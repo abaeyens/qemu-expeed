@@ -21,8 +21,8 @@ OUT="${2:-out/doom_play}"
     { echo "doom.sh: needs out/doom_port/doom.bin: build it with programs/doom/build.sh" >&2; exit 1; }
 mkdir -p "$OUT"
 [ -f "$OUT/card.img" ] ||
-    python3 scripts/emu/make_sd_image.py "$OUT/card.img" >/dev/null
-mcopy -o -i "$OUT/card.img@@4M" DOOM1.WAD ::DOOM1.WAD   # the partition starts at 4 MB (make_sd_image.py)
+    python3 scripts/emu/make_card_image.py "$OUT/card.img" >/dev/null
+mcopy -o -i "$OUT/card.img@@4M" DOOM1.WAD ::DOOM1.WAD   # the partition starts at 4 MB (make_card_image.py)
 SLAVE="${SLAVE:-0}" HANDOVER="${HANDOVER:-20}" Z6II_KEYS="${Z6II_KEYS:-m@22}" exec "$HERE/run_emulator.sh" \
     "$DISPLAY_ARG" "$OUT" --poke-before-at 25 --load-before "0xd04c0000:$ROOT/out/doom_port/doom.bin" \
     --late-call 26:0xd04c0000 "${@:3}"
