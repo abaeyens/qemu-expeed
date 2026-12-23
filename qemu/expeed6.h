@@ -178,6 +178,8 @@ void expeed6_install_counter(MemoryRegion *root);
 
 /* expeed6_ddr.c: the DDR controllers at 0x20030000 and 0x20050000 */
 void expeed6_install_ddr(MemoryRegion *root);
+/* expeed6_dramwin.c: the DRAM window decoder at 0x20016000 */
+void expeed6_install_dramwin(MemoryRegion *root, MemoryRegion *ram, bool master);
 
 /* expeed6_crg.c: the clock-and-reset generator and the event FIFO (GIC 250) */
 void expeed6_install_crg(MemoryRegion *root, DeviceState *gic);

@@ -146,7 +146,7 @@ static void z6ii_build_slave(MachineState *machine, bool el3)
     z6ii_map_reset_alias(root, image, "expeed6.sla.image@0");
     mr = g_new(MemoryRegion, 1);
     memory_region_init_ram(mr, NULL, "expeed6.sla.ram", RAM_SIZE, &error_fatal);
-    memory_region_add_subregion(root, RAM_BASE, mr);
+    expeed6_install_dramwin(root, mr, false);
     mr = g_new(MemoryRegion, 1);
     memory_region_init_ram(mr, NULL, "expeed6.sla.sram04", 0x00040000, &error_fatal);
     memory_region_add_subregion(root, 0x04000000, mr);
@@ -217,7 +217,7 @@ static void z6ii_init(MachineState *machine)
     z6ii_image_init(image);
     memory_region_add_subregion(sysmem, IMAGE_BASE, image);
     memory_region_init_ram(ram, NULL, "expeed6.ram", RAM_SIZE, &error_fatal);
-    memory_region_add_subregion(sysmem, RAM_BASE, ram);
+    expeed6_install_dramwin(sysmem, ram, true);
     z6ii_map_reset_alias(sysmem, image, "expeed6.image@0");
 
     load_flash(as, flash);
@@ -255,13 +255,6 @@ static void z6ii_init(MachineState *machine)
 
     expeed6_install_soc(sysmem, as, gic, true);
 
-    MemoryRegion *ring = g_new(MemoryRegion, 1);
-    memory_region_init_ram(ring, NULL, "expeed6.dualring", RING_SIZE, &error_fatal);
-    MemoryRegion *ringmas = g_new(MemoryRegion, 1);
-    memory_region_init_alias(ringmas, NULL, "expeed6.dualring.mas", ring, 0, RING_SIZE);
-    if (!z6ii_slave_flash()) {
-        memory_region_add_subregion_overlap(sysmem, RING_MAS, ringmas, 2);
-    }
     z6ii_build_slave(machine, el3);
 
     expeed6_lli_link_clusters(sysmem);
