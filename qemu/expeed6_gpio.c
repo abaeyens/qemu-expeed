@@ -16,14 +16,17 @@
 #define GPIO_BASE     0x04282000
 #define GPIO_DIR_OFF  0x100
 #define GPIO_IN_LEVEL 0xffff
+
+/* pin 0x76, low by default, if high DSC BootLoader loads SAPP*.BIN */
+#define GPIO_STRAP_OFF 0x1c
+#define GPIO_STRAP_BIT 9
 static const struct {
     unsigned off;
     uint16_t level;
 } gpio_in_ports[] = {
     { 0x28, 0xefff },
     { 0x14, 0x47ff },
-    /* pin 0x76, read by DSC BootLoader, on the master Expeed measured to be low */
-    { 0x1c, 0xfdff },
+    { GPIO_STRAP_OFF, (uint16_t) ~(1u << GPIO_STRAP_BIT) },
 };
 
 #define GPIO_ECHO_OFF 0x18
@@ -177,6 +180,9 @@ static void gpio_realize(DeviceState *dev, Error **errp)
     }
     if (getenv("Z6II_SD") && *getenv("Z6II_SD")) {
         gpio_set_sd_card(s, true);
+    }
+    if (s->master && getenv("Z6II_SAPP_BUTTONS") && atoi(getenv("Z6II_SAPP_BUTTONS"))) {
+        s->in_port[GPIO_STRAP_OFF / 4] |= 1u << GPIO_STRAP_BIT;
     }
     if (!s->master) {
         s->link[s->n_link++] = &gpio_link_slave_card;
