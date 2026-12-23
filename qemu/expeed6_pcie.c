@@ -29,24 +29,44 @@
 #define PCIEGLUE_INTX_MASK (3u << 28)
 #define PCIE_EP_GIC_IRQ    243
 
+#define PCIEGLUE_EVT_STS    0x2c
+#define PCIEGLUE_EVT_L2_ACK (1u << 26)
+#define PCIEGLUE_PM_CTRL    0x3c
+#define PCIEGLUE_PME_TO_REQ (1u << 4)
+#define PCIEGLUE_LTSSM_EN   (1u << 4)
+#define LTSSM_L0            0x11
+#define LTSSM_L2_IDLE       0x15
+
 typedef struct Expeed6PcieGlue {
     Expeed6Regfile rf;
     qemu_irq ep_irq;
     int level;
+    uint32_t evt;
+    bool l2;
 } Expeed6PcieGlue;
+
+static void pcieglue_update_irq(Expeed6PcieGlue *g)
+{
+    qemu_set_irq(g->ep_irq, (g->rf.reg[PCIEGLUE_INTX_STS / 4] & PCIEGLUE_INTX_MASK) || g->evt);
+}
 
 Expeed6PcieGlue *s_slave_glue;
 
 static uint64_t pcieglue_read(void *opaque, hwaddr off, unsigned size)
 {
-    Expeed6Regfile *s = opaque;
+    Expeed6PcieGlue *g = opaque;
+    Expeed6Regfile *s = &g->rf;
     uint32_t v = (off / 4 < s->size / 4) ? s->reg[off / 4] : 0;
     if (off == 0x00) {
         v = (v & ~0xfu) | 4;                        /* bring-up state*/
     } else if (off == 0x0c) {
         v |= 1u << 4;                               /* PHY ready */
     } else if (off == 0x58) {
-        v = (v & ~(0x3fu << 16)) | (0x11u << 16);   /* LTSSM = L0 */
+        v = (v & ~(0x3fu << 16)) | ((g->l2 ? LTSSM_L2_IDLE : LTSSM_L0) << 16);
+    } else if (off == PCIEGLUE_EVT_STS) {
+        v |= g->evt;
+        g->evt = 0;
+        pcieglue_update_irq(g);
     } else if (off == 0x210) {
         v |= 1;                                     /* link status, 1 if XQD card inserted*/
     }
@@ -58,8 +78,19 @@ static void pcieglue_write(void *opaque, hwaddr off, uint64_t val, unsigned size
     Expeed6PcieGlue *g = opaque;
     if (off == PCIEGLUE_INTX_STS) {
         g->rf.reg[off / 4] &= ~(uint32_t)val;  /* write-1-to-clear */
-        qemu_set_irq(g->ep_irq, (g->rf.reg[off / 4] & PCIEGLUE_INTX_MASK) != 0);
+        pcieglue_update_irq(g);
         return;
+    }
+    const uint32_t old = (off / 4 < g->rf.size / 4) ? g->rf.reg[off / 4] : 0;
+    if (off == PCIEGLUE_EVT_STS) {
+        g->evt &= ~(uint32_t)val;
+        pcieglue_update_irq(g);
+    } else if (off == PCIEGLUE_PM_CTRL && (val & PCIEGLUE_PME_TO_REQ) && !(old & PCIEGLUE_PME_TO_REQ)) {
+        g->l2 = true;
+        g->evt |= PCIEGLUE_EVT_L2_ACK;
+        pcieglue_update_irq(g);
+    } else if (off == 0x00 && (val & PCIEGLUE_LTSSM_EN) && !(old & PCIEGLUE_LTSSM_EN)) {
+        g->l2 = false;
     }
     regfile_write(&g->rf, off, val, size);
 }
@@ -114,7 +145,10 @@ static void pcie_intx_set(Expeed6PcieGlue *g, int level)
 {
     if (level && !g->level) {
         g->rf.reg[PCIEGLUE_INTX_STS / 4] |= 1u << 28;
-        qemu_set_irq(g->ep_irq, 1);
+        pcieglue_update_irq(g);
+    } else if (!level && g->level) {
+        g->rf.reg[PCIEGLUE_INTX_STS / 4] &= ~(1u << 28);
+        pcieglue_update_irq(g);
     }
     g->level = level;
 }
@@ -148,12 +182,42 @@ typedef struct Expeed6PcieHost {
     Expeed6PcieDbi *dbi;
     Expeed6PcieGlue *glue;
     const char *tag;
+    PCIDevice *vpd_dev;
+    uint8_t vpd_cap;
+    uint8_t vpd_reg[8];
 } Expeed6PcieHost;
+
+static const uint8_t npcie_vpd[] = {
+    0x82, 0x1a, 0x00, 'X', 'Q', 'D', ' ', 'H', 'i', 'g', 'h', ' ', 'S', 'p', 'e',
+    'e',  'd',  ' ',  'M', 'e', 'm', 'o', 'r', 'y', ' ', 'C', 'a', 'r', 'd', 0x78
+};
 
 static PCIDevice *npcie_find(Expeed6PcieHost *h, hwaddr off)
 {
     PCIHostState *phb = PCI_HOST_BRIDGE(h);
     return pci_find_device(phb->bus, (off >> 20) & 0xff, PCI_DEVFN((off >> 15) & 0x1f, (off >> 12) & 7));
+}
+
+static bool npcie_vpd_byte(Expeed6PcieHost *h, PCIDevice *d, uint32_t reg, unsigned i, unsigned *at)
+{
+    if (!h->vpd_dev || d != h->vpd_dev || reg + i < h->vpd_cap + 2u || reg + i >= h->vpd_cap + 8u) {
+        return false;
+    }
+    *at = reg + i - h->vpd_cap;
+    return true;
+}
+
+static void npcie_vpd_request(Expeed6PcieHost *h)
+{
+    const unsigned addr = (h->vpd_reg[2] | h->vpd_reg[3] << 8) & 0x7fff;
+    if (h->vpd_reg[3] & 0x80) {
+        h->vpd_reg[3] &= 0x7f;
+        return;
+    }
+    for (unsigned i = 0; i < 4; i++) {
+        h->vpd_reg[4 + i] = addr + i < sizeof(npcie_vpd) ? npcie_vpd[addr + i] : 0;
+    }
+    h->vpd_reg[3] |= 0x80;
 }
 
 static uint64_t npcie_cfg_read(void *opaque, hwaddr off, unsigned size)
@@ -163,6 +227,11 @@ static uint64_t npcie_cfg_read(void *opaque, hwaddr off, unsigned size)
     uint64_t v = size == 4 ? 0xffffffffu : (1u << (size * 8)) - 1;
     if (d) {
         v = pci_host_config_read_common(d, off & 0xfff, pci_config_size(d), size);
+        for (unsigned i = 0, at; i < size; i++) {
+            if (npcie_vpd_byte(h, d, off & 0xfff, i, &at)) {
+                v = (v & ~(0xffull << (8 * i))) | (uint64_t)h->vpd_reg[at] << (8 * i);
+            }
+        }
     }
     return v;
 }
@@ -172,6 +241,16 @@ static void npcie_cfg_write(void *opaque, hwaddr off, uint64_t val, unsigned siz
     Expeed6PcieHost *h = opaque;
     PCIDevice *d = npcie_find(h, off);
     if (d) {
+        bool vpd_req = false;
+        for (unsigned i = 0, at; i < size; i++) {
+            if (npcie_vpd_byte(h, d, off & 0xfff, i, &at)) {
+                h->vpd_reg[at] = val >> (8 * i);
+                vpd_req |= at == 3;
+            }
+        }
+        if (vpd_req) {
+            npcie_vpd_request(h);
+        }
         pci_host_config_write_common(d, off & 0xfff, pci_config_size(d), val, size);
     }
 }
@@ -335,21 +414,32 @@ void expeed6_install_xqd(Expeed6PcieHost *h, const char *path)
 {
     QemuOpts *o = drive_add(IF_NONE, -1, path, "format=raw,id=expeed6-xqd");
     DriveInfo *di = drive_new(o, IF_NONE, &error_fatal);
-    DeviceState *nvme = qdev_new("nvme");
-    qdev_prop_set_string(nvme, "serial", "Z6II-XQD");
+    const char *type = getenv("Z6II_CARD_TYPE");
+    const bool xqd = type && !strcmp(type, "xqd");
+    if (type && !xqd && strcmp(type, "cfexpress")) {
+        error_report("z6ii: Z6II_CARD_TYPE=%s: want xqd or cfexpress", type);
+        exit(1);
+    }
+    DeviceState *nvme = qdev_new(xqd ? "expeed6-xqd" : "nvme");
+    if (!xqd) {
+        qdev_prop_set_string(nvme, "serial", "Z6II-XQD");
+    }
     h->blk = blk_by_legacy_dinfo(di);
     h->msi_timer = timer_new_us(QEMU_CLOCK_VIRTUAL, npcie_msi_deliver, h);
     qdev_prop_set_drive_err(nvme, "drive", h->blk, &error_fatal);
     qdev_realize_and_unref(nvme, BUS(PCI_HOST_BRIDGE(h)->bus), &error_fatal);
+    h->vpd_dev = PCI_DEVICE(nvme);
+    h->vpd_cap = pci_add_capability(h->vpd_dev, PCI_CAP_ID_VPD, 0, 8, &error_fatal);
 }
 
 static const VMStateDescription vmstate_pcie_glue = {
     .name = "expeed6-pcie-glue",
-    .version_id = 1,
-    .minimum_version_id = 1,
+    .version_id = 2,
+    .minimum_version_id = 2,
     .fields =
         (const VMStateField[]){ VMSTATE_STRUCT(rf, Expeed6PcieGlue, 1, vmstate_expeed6_regfile, Expeed6Regfile),
-                                VMSTATE_INT32(level, Expeed6PcieGlue), VMSTATE_END_OF_LIST() }
+                                VMSTATE_INT32(level, Expeed6PcieGlue), VMSTATE_UINT32(evt, Expeed6PcieGlue),
+                                VMSTATE_BOOL(l2, Expeed6PcieGlue), VMSTATE_END_OF_LIST() }
 };
 
 static const VMStateDescription vmstate_pcie_dbi = {

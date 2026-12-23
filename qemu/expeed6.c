@@ -503,6 +503,10 @@ void expeed6_install_soc(MemoryRegion *root, AddressSpace *as, DeviceState *gic,
 
     Expeed6DmaState *dma = expeed6_install_idmac(root, as, gic, master);
 
+    if (master && getenv("Z6II_CARD_TYPE") && !getenv("Z6II_CARD")) {
+        error_report("z6ii: Z6II_CARD_TYPE is the card in the XQD/CFexpress slot, which needs Z6II_CARD=<image>");
+        exit(1);
+    }
     if (!master || getenv("Z6II_CARD") != NULL) {
         expeed6_install_pcie(root, as, gic, master);
     }
