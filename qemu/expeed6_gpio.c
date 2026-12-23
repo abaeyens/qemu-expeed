@@ -186,7 +186,7 @@ static void gpio_realize(DeviceState *dev, Error **errp)
     }
     if (!s->master) {
         s->link[s->n_link++] = &gpio_link_slave_card;
-    } else if (getenv("Z6II_XQD")) {
+    } else if (getenv("Z6II_CARD")) {
         s->link[s->n_link++] = &gpio_link_xqd;
     }
     memory_region_init_io(&s->mmio, OBJECT(dev), &gpio_ops, s, "expeed6.gpio", 0x1000);

@@ -154,7 +154,7 @@ void expeed6_install_cd(MemoryRegion *root, DeviceState *gic, bool master)
 {
     DeviceState *dev = qdev_new(TYPE_EXPEED6_CD);
     uint32_t present = 0;
-    if (!master || getenv("Z6II_XQD") != NULL) {
+    if (!master || getenv("Z6II_CARD") != NULL) {
         present |= 1u << 10; /* slot 3: the PCIe device is present (see expeed6_install_pcie) */
     }
     qdev_prop_set_uint32(dev, "present", present);

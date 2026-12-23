@@ -380,7 +380,7 @@ Expeed6PcieDbi *expeed6_install_pcie(MemoryRegion *root, AddressSpace *as, Devic
     if (master) {
         msi_nonbroken = true;
         expeed6_unmigrated("the XQD card (QEMU's NVMe controller cannot be migrated)");
-        expeed6_install_xqd(expeed6_pcie_host_create(root, dbi, glue, true), getenv("Z6II_XQD"));
+        expeed6_install_xqd(expeed6_pcie_host_create(root, dbi, glue, true), getenv("Z6II_CARD"));
         return dbi;
     }
     Expeed6Regfile *ep = install_regfile(root, 0x2a800000, 0x100000, "S-PCIE-EP");

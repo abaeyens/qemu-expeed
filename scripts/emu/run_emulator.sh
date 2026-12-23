@@ -107,11 +107,11 @@ if [ "${SLAVE:-$SLAVE_DEFAULT}" = 1 ]; then
 fi
 VTIME="${VTIME:-$VTIME_DEFAULT}"
 if [ -n "${SAPP:-}" ]; then
-    export Z6II_XQD="$OUT/sapp_card.img"
+    export Z6II_CARD="$OUT/sapp_card.img"
 elif [ "${CARD:-1}" = 1 ]; then
     [ -f "$OUT/card.img" ] ||
         python3 scripts/emu/make_card_image.py "$OUT/card.img" >/dev/null
-    export Z6II_XQD="$OUT/card.img"
+    export Z6II_CARD="$OUT/card.img"
 fi
 if [ "${REC:-0}" = 1 ]; then
     [ "${CARD:-1}" = 1 ] || { echo "run_emulator.sh: REC=1 needs the card (CARD=1)" >&2; exit 1; }

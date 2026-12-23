@@ -503,7 +503,7 @@ void expeed6_install_soc(MemoryRegion *root, AddressSpace *as, DeviceState *gic,
 
     Expeed6DmaState *dma = expeed6_install_idmac(root, as, gic, master);
 
-    if (!master || getenv("Z6II_XQD") != NULL) {
+    if (!master || getenv("Z6II_CARD") != NULL) {
         expeed6_install_pcie(root, as, gic, master);
     }
     expeed6_install_sd0(root, gic, master);
