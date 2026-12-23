@@ -23,6 +23,8 @@
 #   REC            whether to enable the movie recording hardware (default 0, needs CARD=1)
 #   VTIME          the icount shift (default 1 with the slave, 3 without)
 #   HANDOVER       duration in virtual seconds before the window's keys are handed over (default 12)
+#   SAPP           filepath to a SAPP*.BIN file to ask the DSC BootLoader to load and execute
+#                  (puts SAPP.BIN on an XQD card and emulates the button combination)
 
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -43,6 +45,27 @@ if [ ! -f "$FLASH" ] || [ "$(stat -c%s "$FLASH")" != $((0x4000000)) ]; then
     exit 1
 fi
 export Z6II_FLASH="$FLASH"
+
+# master Expeed serial console
+export EXPEED_UART="${EXPEED_UART:-$OUT/console.txt}"
+
+if [ -n "${SAPP:-}" ]; then
+    [ "${CARD:-1}" = 1 ] || { echo "run_emulator.sh: SAPP needs the card (CARD=1)" >&2; exit 1; }
+    if [ ! -f "$SAPP" ]; then
+        echo "run_emulator.sh: no program at SAPP=$SAPP" >&2
+        exit 1
+    fi
+    if [ "$(head -c 8 "$FLASH" | od -An -tx4 | tr -d ' \n')" = e51ff00410020000 ]; then
+        echo "run_emulator.sh: FLASH=$FLASH has the stand-in bootloader," \
+            "which never loads a SAPP.BIN" >&2
+        exit 1
+    fi
+    # create XQD card containing SAPP.BIN
+    python3 "$HERE/make_card_image.py" "$OUT/sapp_card.img" --size-mb 256 --sector-size 2048 >/dev/null
+    mcopy -i "$OUT/sapp_card.img@@4194304" "$SAPP" ::SAPP.BIN
+    # and ask to emulate the button combination press
+    export Z6II_SAPP_BUTTONS=1 Z6II_CARD_TYPE=xqd
+fi
 
 # The status fields the mock Ex MCU reports in every status block: the standby inhibit, and the mode dial
 STATUS_FIELDS=(0x39=01 "0x0f=${DIAL:-03}")
@@ -83,9 +106,11 @@ if [ "${SLAVE:-$SLAVE_DEFAULT}" = 1 ]; then
     VTIME_DEFAULT=1
 fi
 VTIME="${VTIME:-$VTIME_DEFAULT}"
-if [ "${CARD:-1}" = 1 ]; then
+if [ -n "${SAPP:-}" ]; then
+    export Z6II_XQD="$OUT/sapp_card.img"
+elif [ "${CARD:-1}" = 1 ]; then
     [ -f "$OUT/card.img" ] ||
-        python3 scripts/emu/make_sd_image.py "$OUT/card.img" >/dev/null
+        python3 scripts/emu/make_card_image.py "$OUT/card.img" >/dev/null
     export Z6II_XQD="$OUT/card.img"
 fi
 if [ "${REC:-0}" = 1 ]; then

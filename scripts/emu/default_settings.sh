@@ -61,7 +61,7 @@ else
 fi
 python3 scripts/make_flash_image.py "${IMAGE_ARGS[@]}" --erase-settings -o "$WORK/flash.img" >/dev/null
 FLASH="$WORK/flash.img" DIAL=01 SLAVE=0 CARD=0 "$HERE/run_emulator.sh" none "$WORK" \
-    --snap "20:0xc253d000:0x6c000:$WORK/store.bin" >/dev/null
+    --exit-if-fails-to-idle --snap "20:0xc253d000:0x6c000:$WORK/store.bin" >/dev/null
 if [ ! -s "$WORK/store.bin" ]; then
     echo "default_settings.sh: the dump was not written; see $WORK/run.txt" >&2
     exit 1

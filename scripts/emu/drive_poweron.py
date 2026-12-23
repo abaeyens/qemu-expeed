@@ -115,6 +115,8 @@ def go():
 
 
 def run_to_pause():
+    if _ev.pop("held", False):
+        return
     while go():
         pass
 
@@ -122,7 +124,13 @@ def run_to_pause():
 def payload(path, t):
     b = _bp(IDLE)
     while True:
-        if go() != (b,):
+        hit = go()
+        if not hit and not EXIT_IF_FAILS_TO_IDLE:
+            b.delete()
+            print("NO-IDLE %%g" %% t)
+            _ev["held"] = True
+            return False
+        if hit != (b,):
             print("VTIME-ERROR a pause or a breakpoint came before a CPU reached the idle loop")
             raise SystemExit
         if _is_master():  # a slave core at the same address is not ours
@@ -144,24 +152,26 @@ def payload(path, t):
     land.delete()
     # back to the scheduler through the Thumb return stub next to the landing trap
     _setreg(15, LANDPC + 4)
+    return True
 """
 
 
-def gdb_script(target, events):
+def gdb_script(target, events, exit_if_fails_to_idle):
     """The whole timeline as one gdb session that stays attached from virtual time 0.
 
     events: (t, kind, arg), sorted; kinds "pause", "call" (arg: (payload path, label)), "poke" (arg: gdb
     commands) and "end" (arg: the file the driver creates once it is done with the held machine)."""
     lines = [GDB_HEAD % {"target": target}, MASTER_GDB]
     lines.append("CODE, IDLE, LANDPC = %#x, %#x, %#x" % (CODE, IDLE, LANDPC))
+    lines.append("EXIT_IF_FAILS_TO_IDLE = %r" % exit_if_fails_to_idle)
     for t, kind, arg in events:
         if kind == "pause":
             lines.append("run_to_pause()")
             lines.append("print('VTIME-AT %g')" % t)
         elif kind == "call":
             path, label = arg
-            lines.append("payload(%r, %g)" % (path, t))
-            lines.append("print('DRIVE-DONE %g %s')" % (t, label))
+            lines.append("if payload(%r, %g):" % (path, t))
+            lines.append("    print('DRIVE-DONE %g %s')" % (t, label))
         elif kind == "poke":
             lines += ["_select_master()"] + ["_exec_on_master(%r)" % c for c in arg]
         elif kind == "end":
@@ -288,6 +298,11 @@ def main():
     ap.add_argument("--push-at", type=float, default=2.0, help="virtual s of the battery report")
     ap.add_argument("--call-at", type=float, default=10.0, help="virtual s of the power-on")
     ap.add_argument("--settle", type=float, default=25.0, help="virtual s to run after --call-at")
+    ap.add_argument(
+        "--exit-if-fails-to-idle",
+        action="store_true",
+        help="stop the run if the firmware fails to reach its idle loop",
+    )
     ap.add_argument(
         "--late-call",
         action="append",
@@ -461,7 +476,7 @@ def main():
         f = s.makefile("rwb")
         f.readline()
         qmp(f, "qmp_capabilities")
-        drive(p, gdb_target, events, tmpd, a.call_at + a.settle)
+        drive(p, gdb_target, events, tmpd, a.call_at + a.settle, a.exit_if_fails_to_idle)
         if a.interactive:
             qmp(f, "cont")  # the run is held at the end of the settle
             red, off = ("", "") if os.environ.get("NO_COLOR") else ("\033[1;91m", "\033[0m")
@@ -510,10 +525,10 @@ def exit_status(proc):
     return f"exited with code {rc}"
 
 
-def drive(qemu, gdb_target, events, tmpd, t_end, timeout=7200):
+def drive(qemu, gdb_target, events, tmpd, t_end, exit_if_fails_to_idle, timeout=7200):
     """Run the timeline and return once the machine is held at its final pause."""
     script = os.path.join(tmpd, "vtime.py")
-    open(script, "w").write(gdb_script(gdb_target, events))
+    open(script, "w").write(gdb_script(gdb_target, events, exit_if_fails_to_idle))
     log = os.path.join(tmpd, "vtime_gdb.txt")
     gp = subprocess.Popen(
         ["gdb-multiarch", "-batch", "-x", script], stdout=open(log, "w"), stderr=subprocess.STDOUT
@@ -533,6 +548,9 @@ def drive(qemu, gdb_target, events, tmpd, t_end, timeout=7200):
     for line in txt.splitlines():
         if line.startswith(("VTIME", "NO-MASTER-THREAD")):
             print("  " + line)
+        elif line.startswith("NO-IDLE"):
+            t = float(line.split()[1])
+            print(f"  t={t:5.1f}s  the firmware failed to reach its idle loop by the next pause")
         elif line.startswith("POKED-BEFORE"):
             print("  poked before the boot's data was used")
         elif line.startswith("DRIVE-DONE"):
