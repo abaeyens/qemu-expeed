@@ -56,6 +56,7 @@ extern MemoryRegion *s_slave_root;
 
 uint32_t guest_pc(void);
 const char *cluster_tag(void);
+void expeed6_guest_hang(void);
 
 bool expeed6_fw_peek(AddressSpace *as, uint32_t addr, void *buf, size_t len);
 bool expeed6_dma_guard_ok(uint64_t addr, size_t len, const char *who);

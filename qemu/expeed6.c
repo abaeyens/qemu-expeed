@@ -16,6 +16,9 @@
 #include "expeed6_hdmac.h"
 #include "hw/qdev-properties.h"
 #include "sysemu/reset.h"
+#include "sysemu/cpus.h"
+#include "sysemu/runstate.h"
+#include "qapi/qapi-events-run-state.h"
 #include "migration/blocker.h"
 
 void z6ii_cpu_reset(void *opaque)
@@ -37,6 +40,17 @@ MemoryRegion *s_slave_root;
 const char *cluster_tag(void)
 {
     return current_cpu && s_slave_root && current_cpu->memory == s_slave_root ? ".sla" : "";
+}
+
+void expeed6_guest_hang(void)
+{
+    qapi_event_send_guest_panicked(GUEST_PANIC_ACTION_PAUSE, NULL);
+    if (current_cpu && qemu_in_vcpu_thread()) {
+        vm_stop(RUN_STATE_GUEST_PANICKED);
+    } else {
+        qemu_system_vmstop_request_prepare();
+        qemu_system_vmstop_request(RUN_STATE_GUEST_PANICKED);
+    }
 }
 
 #define RTOS_MEM_LO 0xc1800000u

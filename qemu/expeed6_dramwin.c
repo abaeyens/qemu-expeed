@@ -14,7 +14,6 @@
 
 #include "expeed6.h"
 #include "hw/qdev-properties.h"
-#include "qapi/qapi-events-run-state.h"
 #include "sysemu/cpus.h"
 
 #define DRAMWIN_BASE         0x20016000
@@ -193,13 +192,7 @@ static MemTxResult dramwin_nomem(Expeed6DramwinState *s, uint64_t addr, bool wri
                 "expeed6.dramwin%s: %s%s at 0x%08" PRIx64 " (%u bytes) by %s, outside the DRAM windows: the "
                 "camera hangs on such an access; machine stopped (guest-panicked; a read returned 0)\n",
                 dramwin_tag(s), what, data, addr, size, who);
-        qapi_event_send_guest_panicked(GUEST_PANIC_ACTION_PAUSE, NULL);
-        if (vcpu) {
-            vm_stop(RUN_STATE_GUEST_PANICKED);
-        } else {
-            qemu_system_vmstop_request_prepare();
-            qemu_system_vmstop_request(RUN_STATE_GUEST_PANICKED);
-        }
+        expeed6_guest_hang();
     }
     return MEMTX_OK;
 }
