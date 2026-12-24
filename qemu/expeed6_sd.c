@@ -1,10 +1,10 @@
 /*
- * The Expeed 6 SD_0 host controller at 0x2a100000
+ * The SD card slot, as an SDHCI host behind a PCIe link
  *
- * QEMU's SDHCI with the Milbeaut vendor registers
- *
- * References:
- * - mainline Linux: drivers/mmc/host/sdhci-milbeaut.c, vendor registers above 0x100
+ * Even though the Expeed 6 has two SD channels (SD_0 and SD_11),
+ * on the Z 6II the slave Expeed communicates with the SD card over its PCIe bus.
+ * Implemented as QEMU's generic SDHCI in the PCIe endpoint's BAR0,
+ * with its interrupt sent as the link's INTx
  *
  * Copyright (c) 2026 Arne Baeyens
  *
@@ -22,9 +22,6 @@
 #include "sysemu/blockdev.h"
 #include "sysemu/runstate.h"
 #include "block/block-global-state.h"
-
-#define SD0_BASE    0x2a100000
-#define SD0_GIC_IRQ 230
 
 typedef struct {
     char *path;
@@ -95,12 +92,10 @@ static void sd_image_run_state(void *opaque, bool running, RunState state)
     }
 }
 
-void expeed6_install_sd0(MemoryRegion *root, DeviceState *gic, bool master)
+void expeed6_install_sd(MemoryRegion *root)
 {
     const char *path = getenv("Z6II_SD");
-    const char *on = getenv("Z6II_SD_ON");
-    bool want_slave = on && !strcmp(on, "slave");
-    if (!path || want_slave == master) {
+    if (!path || !*path) {
         return;
     }
     s_sd_image.path = g_strdup(path);
@@ -110,16 +105,9 @@ void expeed6_install_sd0(MemoryRegion *root, DeviceState *gic, bool master)
     DeviceState *sd = qdev_new(TYPE_SYSBUS_SDHCI);
     object_property_set_link(OBJECT(sd), "dma", OBJECT(root), &error_fatal);
     sysbus_realize_and_unref(SYS_BUS_DEVICE(sd), &error_fatal);
-    if (!master) {
-        memory_region_add_subregion_overlap(root, PCIE_SD_BAR0, sysbus_mmio_get_region(SYS_BUS_DEVICE(sd), 0), 2);
-        if (s_slave_glue) {
-            sysbus_connect_irq(SYS_BUS_DEVICE(sd), 0, qemu_allocate_irq(pcie_sd_irq, s_slave_glue, 0));
-        }
-    } else {
-        memory_region_add_subregion_overlap(root, SD0_BASE, sysbus_mmio_get_region(SYS_BUS_DEVICE(sd), 0), 2);
-        sysbus_connect_irq(SYS_BUS_DEVICE(sd), 0, qdev_get_gpio_in(gic, SD0_GIC_IRQ - 32));
-        install_regfile(root, SD0_BASE + 0x100, 0x200, "expeed6.sd0.vendor");
-    }
+    memory_region_add_subregion_overlap(root, PCIE_SD_BAR0, sysbus_mmio_get_region(SYS_BUS_DEVICE(sd), 0), 2);
+    assert(s_slave_glue); /* set by expeed6_install_pcie, which runs first on the slave */
+    sysbus_connect_irq(SYS_BUS_DEVICE(sd), 0, qemu_allocate_irq(pcie_sd_irq, s_slave_glue, 0));
 
     QDict *opts = qdict_new();
     qdict_put_str(opts, "driver", "raw");

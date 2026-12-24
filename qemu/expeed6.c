@@ -654,7 +654,9 @@ void expeed6_install_soc(MemoryRegion *root, AddressSpace *as, DeviceState *gic,
     if (!master || getenv("Z6II_CARD") != NULL) {
         expeed6_install_pcie(root, as, gic, master);
     }
-    expeed6_install_sd0(root, gic, master);
+    if (!master) {
+        expeed6_install_sd(root);
+    }
 
     if (master) {
         expeed6_install_hdmac(root, as, gic);

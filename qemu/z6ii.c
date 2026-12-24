@@ -196,6 +196,11 @@ static void z6ii_init(MachineState *machine)
     if (getenv("EMU_PAUSE_AT")) {
         z6ii_pause_at_schedule(getenv("EMU_PAUSE_AT"));
     }
+    /* The SD card host sits on the slave's PCIe link, so it needs the slave. */
+    if (getenv("Z6II_SD") && *getenv("Z6II_SD") && !z6ii_slave_flash()) {
+        error_report("z6ii: Z6II_SD must have the slave Expeed enabled (Z6II_SLAVE=<flash>)");
+        exit(1);
+    }
     Expeed6State *s = g_new0(Expeed6State, 1);
     object_property_add_str(OBJECT(machine), "exmcu-push", NULL, exmcu_push_prop_set);
     object_property_add_str(OBJECT(machine), "exmcu-schedule", NULL, exmcu_schedule_prop_set);

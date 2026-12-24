@@ -131,8 +131,8 @@ void expeed6_install_audio(MemoryRegion *root);
 void audio_codec_tx(Expeed6Audio *a, uint16_t w, bool rx_inhibit);
 uint16_t audio_codec_rx(Expeed6Audio *a);
 
-/* expeed6_sd.c: the SD_0 host (GIC 230) */
-void expeed6_install_sd0(MemoryRegion *root, DeviceState *gic, bool master);
+/* expeed6_sd.c: the SD card's SDHCI host behind the slave's PCIe link */
+void expeed6_install_sd(MemoryRegion *root);
 
 /* expeed6_pcie.c: the PCIe root complex and the XQD card */
 typedef struct Expeed6PcieGlue Expeed6PcieGlue;
