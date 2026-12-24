@@ -1,6 +1,9 @@
 Running the emulator
 ====================
 
+Basic procedure
+---------------
+
 To launch the emulator, follow the following five steps:
 
 1. Follow the instructions in :doc:`README.md <index>`
@@ -40,3 +43,23 @@ To launch the emulator, follow the following five steps:
    - The emulator runs slower than real time,
      and as a result actions that are instant on the real camera
      tend to take several seconds on the emulated one.
+
+Booting a SAPP.BIN
+------------------
+
+Nikon Z cameras come with a bootloader ("DSC BootLoader")
+that load and execute from the memory card the file ``SAPP*.BIN``
+if one powers-on the camera while holding a particular button combination
+(see :doc:`flash_layout`).
+
+The emulator supports this,
+one simply sets the enviroment variable ``SAPP`` to the desired file's path:
+
+.. code-block:: sh
+
+   SAPP=<SAPP.BIN> FLASH=<flash image> ./scripts/emu/run_emulator.sh [gtk|vnc=:N|none]
+
+Under the hood, the emulator takes care of putting the file on an XQD card
+and pulling up the relevant GPIO on the master Expeed.
+Note that the bootloader logs extensively to the serial console,
+which we capture with ``EXPEED_UART`` (by default, to the file ``console.txt``).
