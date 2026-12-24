@@ -244,6 +244,133 @@ static void stall_reset(void *opaque)
     g_hash_table_remove_all(stall_tbl());
 }
 
+/* Address space where the real camera hangs on access,
+ * we emulate this by freezing the VM with `expeed6_guest_hang`.
+ * Note: A gdb or QMP memsave read reads 0 and stops nothing,
+ *       and an HMP xp (unspecified attributes) counts as an access. */
+typedef struct {
+    const char *name;
+    hwaddr base;
+    bool hung;
+} NoDecode;
+
+static MemTxResult nodecode_access(NoDecode *n, hwaddr off, bool write, uint64_t val, unsigned size,
+                                   MemTxAttrs attrs)
+{
+    const bool vcpu = current_cpu && qemu_in_vcpu_thread();
+
+    if (!vcpu && !attrs.unspecified) {
+        return MEMTX_OK;
+    }
+    if (n->hung) {
+        return MEMTX_OK;
+    }
+    n->hung = true;
+    g_autofree char *who =
+        vcpu ? g_strdup_printf("cpu %d pc=%08x", current_cpu->cpu_index, guest_pc()) : g_strdup("a device");
+    g_autofree char *data = write ? g_strdup_printf(" of 0x%" PRIx64, val) : g_strdup("");
+    fprintf(stderr,
+            "%s%s: %s%s at 0x%08" PRIx64 " (%u bytes) by %s, where nothing answers: the camera hangs on such "
+            "an access; machine stopped (guest-panicked; a read returned 0)\n",
+            n->name, cluster_tag(), write ? "write" : "read", data, (uint64_t)(n->base + off), size, who);
+    expeed6_guest_hang();
+    return MEMTX_OK;
+}
+
+static MemTxResult nodecode_read(void *opaque, hwaddr off, uint64_t *data, unsigned size, MemTxAttrs attrs)
+{
+    *data = 0;
+    return nodecode_access(opaque, off, false, 0, size, attrs);
+}
+
+static MemTxResult nodecode_write(void *opaque, hwaddr off, uint64_t data, unsigned size, MemTxAttrs attrs)
+{
+    return nodecode_access(opaque, off, true, data, size, attrs);
+}
+
+static const MemoryRegionOps nodecode_ops = {
+    .read_with_attrs = nodecode_read,
+    .write_with_attrs = nodecode_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+};
+
+static void nodecode_run_state(void *opaque, bool running, RunState state)
+{
+    if (running) {
+        ((NoDecode *)opaque)->hung = false;
+    }
+}
+
+static void map_nodecode(MemoryRegion *root, const char *name, hwaddr base, uint64_t size)
+{
+    NoDecode *n = g_new0(NoDecode, 1);
+    MemoryRegion *mr = g_new(MemoryRegion, 1);
+
+    n->name = name;
+    n->base = base;
+    memory_region_init_io(mr, NULL, &nodecode_ops, n, name, size);
+    memory_region_add_subregion(root, base, mr);
+    qemu_add_vm_change_state_handler(nodecode_run_state, n);
+}
+
+/* For now we omit properly modeling the boot ROM at 0x04000000-0x04008000,
+ * and instead let reads return 0 and writes go lost.
+ * Also, the first access gets reported on stderr and all if under -d unimp.
+ * Note: a gdb or QMP memsave read is not logged,
+ *       and an HMP xp (unspecified attributes) counts as access. */
+typedef struct {
+    bool reported;
+} BootRom;
+
+static MemTxResult bootrom_access(BootRom *r, hwaddr off, bool write, uint64_t val, unsigned size,
+                                  MemTxAttrs attrs)
+{
+    const bool vcpu = current_cpu && qemu_in_vcpu_thread();
+
+    if (!vcpu && !attrs.unspecified) {
+        return MEMTX_OK;
+    }
+    const hwaddr addr = BOOTROM_BASE + off;
+    g_autofree char *who =
+        vcpu ? g_strdup_printf("cpu %d pc=%08x", current_cpu->cpu_index, guest_pc()) : g_strdup("a device");
+    g_autofree char *data = write ? g_strdup_printf(" of 0x%" PRIx64, val) : g_strdup("");
+    qemu_log_mask(LOG_UNIMP, "expeed6.bootrom%s: %s%s at 0x%08" PRIx64 " (%u bytes) by %s: not modelled\n",
+                  cluster_tag(), write ? "write" : "read", data, (uint64_t)addr, size, who);
+    if (!r->reported) {
+        r->reported = true;
+        fprintf(stderr,
+                "expeed6.bootrom%s: %s%s at 0x%08" PRIx64 " by %s: the boot ROM is not modelled (a read "
+                "returns 0, a write is lost; every access under -d unimp)\n",
+                cluster_tag(), write ? "write" : "read", data, (uint64_t)addr, who);
+    }
+    return MEMTX_OK;
+}
+
+static MemTxResult bootrom_read(void *opaque, hwaddr off, uint64_t *data, unsigned size, MemTxAttrs attrs)
+{
+    *data = 0;
+    return bootrom_access(opaque, off, false, 0, size, attrs);
+}
+
+static MemTxResult bootrom_write(void *opaque, hwaddr off, uint64_t data, unsigned size, MemTxAttrs attrs)
+{
+    return bootrom_access(opaque, off, true, data, size, attrs);
+}
+
+static const MemoryRegionOps bootrom_ops = {
+    .read_with_attrs = bootrom_read,
+    .write_with_attrs = bootrom_write,
+    .endianness = DEVICE_LITTLE_ENDIAN,
+};
+
+static void map_bootrom(MemoryRegion *root)
+{
+    MemoryRegion *mr = g_new(MemoryRegion, 1);
+
+    memory_region_init_io(mr, NULL, &bootrom_ops, g_new0(BootRom, 1), "expeed6.bootrom", BOOTROM_SIZE);
+    memory_region_add_subregion(root, BOOTROM_BASE, mr);
+}
+
 static void map_allones(MemoryRegion *sysmem, const char *name, hwaddr base, uint64_t size)
 {
     static bool registered;
@@ -461,6 +588,8 @@ void expeed6_make_cpus(MachineState *machine, Expeed6State *st, MemoryRegion *ro
 
 void expeed6_install_soc(MemoryRegion *root, AddressSpace *as, DeviceState *gic, bool master)
 {
+    map_bootrom(root);
+    map_nodecode(root, "expeed6.sram04-end", 0x04009000, 0x04040000 - 0x04009000);
     map_allones(root, "expeed6.periph04", 0x04040000, 0x00FC0000);
     map_allones(root, "expeed6.periph20", 0x20000000, 0x05000000);
 

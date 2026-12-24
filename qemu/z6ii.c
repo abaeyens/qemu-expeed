@@ -148,8 +148,8 @@ static void z6ii_build_slave(MachineState *machine, bool el3)
     memory_region_init_ram(mr, NULL, "expeed6.sla.ram", RAM_SIZE, &error_fatal);
     expeed6_install_dramwin(root, mr, false);
     mr = g_new(MemoryRegion, 1);
-    memory_region_init_ram(mr, NULL, "expeed6.sla.sram04", 0x00040000, &error_fatal);
-    memory_region_add_subregion(root, 0x04000000, mr);
+    memory_region_init_ram(mr, NULL, "expeed6.sla.sram", SRAM_SIZE, &error_fatal);
+    memory_region_add_subregion(root, SRAM_BASE, mr);
     AddressSpace *as = g_new(AddressSpace, 1);
     address_space_init(as, root, "expeed6.sla.as");
     expeed6_install_soc(root, as, gic, false);
@@ -223,8 +223,8 @@ static void z6ii_init(MachineState *machine)
     load_flash(as, flash);
 
     MemoryRegion *sram = g_new(MemoryRegion, 1);
-    memory_region_init_ram(sram, NULL, "expeed6.sram04", 0x00040000, &error_fatal);
-    memory_region_add_subregion(sysmem, 0x04000000, sram);
+    memory_region_init_ram(sram, NULL, "expeed6.sram", SRAM_SIZE, &error_fatal);
+    memory_region_add_subregion(sysmem, SRAM_BASE, sram);
 
     MemoryRegion *sram29 = g_new(MemoryRegion, 1);
     memory_region_init_ram(sram29, NULL, "expeed6.sram0429", 0x00010000, &error_fatal);

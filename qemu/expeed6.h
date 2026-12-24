@@ -36,6 +36,8 @@
 #include "target/arm/cpu.h"
 
 #define PERIPHBASE    0x04300000ULL
+#define BOOTROM_BASE  0x04000000ULL
+#define BOOTROM_SIZE  0x00008000ULL
 #define GICD_IIDR_VAL 0x0100143bU
 #define GICD_LSPI     31
 #define NUM_IRQ       256
