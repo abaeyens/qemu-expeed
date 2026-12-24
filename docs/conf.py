@@ -32,6 +32,8 @@ html_title = "qemu-expeed"
 
 # Additional files to put in the site root
 html_extra_path = ["_extra"]
+html_static_path = ["_static"]
+html_css_files = ["custom.css"]
 # Skip the empty genindex.html
 html_use_index = False
 
@@ -60,6 +62,13 @@ sitemap_url_scheme = "{link}"
 
 # Allow anchors on Markdown headings up to `##`
 myst_heading_anchors = 2
+
+
+def _addr_role(name, rawtext, text, lineno, inliner, options=None, content=None):
+    """Render an address in a fixed width font
+    usage example:  :addr:`0x20016000` (MyST: {addr}`0x20016000`)
+    """
+    return [nodes.inline(rawtext, text, classes=["addr"])], []
 
 
 # Configure GitHub's alerts as our theme's admonition boxes
@@ -98,6 +107,7 @@ def _sitemap_exclude_search(app, exception):
 
 
 def setup(app):
+    app.add_role("addr", _addr_role)
     app.connect("doctree-read", _github_alerts)
     # before sphinx-sitemap writes sitemap.xml at the default priority 500
     app.connect("build-finished", _sitemap_exclude_search, priority=400)

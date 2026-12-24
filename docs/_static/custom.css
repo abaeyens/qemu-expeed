@@ -1,0 +1,13 @@
+/* :addr: role */
+.addr {
+    color: #900030;
+    font-family: monospace;
+}
+
+/* Right-align one column of a list-table (`:class: right-col2` or `right-col3`) */
+table.right-col2 td:nth-child(2),
+table.right-col2 th:nth-child(2),
+table.right-col3 td:nth-child(3),
+table.right-col3 th:nth-child(3) {
+    text-align: right;
+}

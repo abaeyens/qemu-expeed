@@ -15,7 +15,8 @@ main firmware   0x00020000     41 MiB   all the camera functionality
 parameters      0x02960000     23 MiB   various parameters and settings
 ==============  =============  =======  ================
 
-The Expeed 6 maps this flash at both 0x0 and 0x10000000.
+The Expeed 6 maps this flash at both :addr:`0x0` and :addr:`0x10000000`
+(see :doc:`address_map`).
 The bootloader carries the mark "DSC BootLoader Ver 0.03"
 and by default jumps to 0x10020000, i.e. into the main firmware.
 However, if the Expeed's pin 0x76 is held high [#f1]_,
