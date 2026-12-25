@@ -597,7 +597,7 @@ void expeed6_make_cpus(MachineState *machine, Expeed6State *st, MemoryRegion *ro
     vmstate_register_any(NULL, &vmstate_expeed6_cpu_extra, st);
 }
 
-void expeed6_install_soc(MemoryRegion *root, AddressSpace *as, DeviceState *gic, bool master)
+void expeed6_install_soc(MemoryRegion *root, AddressSpace *as, DeviceState *gic, Expeed6State *st, bool master)
 {
     const hwaddr sram_end = SRAM_BASE + SRAM_SIZE;
     const hwaddr periph04 = 0x04040000;
@@ -610,7 +610,7 @@ void expeed6_install_soc(MemoryRegion *root, AddressSpace *as, DeviceState *gic,
     map_allones(root, "expeed6.periph04", periph04, 0x00FC0000);
     map_allones(root, "expeed6.periph20", 0x20000000, 0x05000000);
 
-    expeed6_install_counter(root);
+    expeed6_install_counter(root, st);
     expeed6_install_ddr(root);
 
     map_allones(root, "expeed6.periph2c", 0x2C000000, 0x01000000);

@@ -95,6 +95,9 @@ grep -q "z6ii: breakpoints are recognised when a TB is looked up" "$QEMU_SRC/acc
 grep -q "z6ii: 14, not 12" "$QEMU_SRC/accel/tcg/tb-jmp-cache.h" ||
   patch -d "$QEMU_SRC" -p1 < "$HERE/tb-jmp-cache-bits.patch"
 
+grep -q arm_gt_set_counter "$QEMU_SRC/target/arm/helper.c" ||
+  patch -d "$QEMU_SRC" -p1 < "$HERE/gt-system-counter.patch"
+
 grep -q sctlr_rao "$QEMU_SRC/target/arm/helper.c" ||
   patch -d "$QEMU_SRC" -p1 < "$HERE/a7-sctlr-z.patch"
 

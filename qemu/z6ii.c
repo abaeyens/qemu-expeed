@@ -135,7 +135,7 @@ static void z6ii_build_slave(MachineState *machine, bool el3)
     expeed6_install_dramwin(root, mr, false);
     AddressSpace *as = g_new(AddressSpace, 1);
     address_space_init(as, root, "expeed6.sla.as");
-    expeed6_install_soc(root, as, gic, false);
+    expeed6_install_soc(root, as, gic, sl, false);
 
     load_flash(as, flash);
     qemu_register_reset(z6ii_cpu_reset, sl);
@@ -218,7 +218,7 @@ static void z6ii_init(MachineState *machine)
     sysbus_realize_and_unref(SYS_BUS_DEVICE(gic), &error_fatal);
     expeed6_gic_map(sysmem, gic, s);
 
-    expeed6_install_soc(sysmem, as, gic, true);
+    expeed6_install_soc(sysmem, as, gic, s, true);
 
     z6ii_build_slave(machine, el3);
 

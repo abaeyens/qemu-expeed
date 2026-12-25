@@ -56,7 +56,7 @@ bool expeed6_el2(void);
 void expeed6_make_cpus(MachineState *machine, Expeed6State *st, MemoryRegion *root, bool el3);
 DeviceState *expeed6_gic_new(bool el3, int cpu_base);
 void expeed6_gic_map(MemoryRegion *root, DeviceState *gic, Expeed6State *st);
-void expeed6_install_soc(MemoryRegion *root, AddressSpace *as, DeviceState *gic, bool master);
+void expeed6_install_soc(MemoryRegion *root, AddressSpace *as, DeviceState *gic, Expeed6State *st, bool master);
 void z6ii_cpu_reset(void *opaque);
 extern MemoryRegion *s_slave_root;
 
@@ -180,8 +180,8 @@ void expeed6_install_sif(MemoryRegion *root, AddressSpace *as, DeviceState *gic,
                          Expeed6MipuState *mipu);
 int64_t expeed6_fe_frame_ns(AddressSpace *as, int64_t fallback_ns);
 
-/* expeed6_counter.c: the free-running counter */
-void expeed6_install_counter(MemoryRegion *root);
+/* expeed6_counter.c: the system counter, which st's cores count from */
+void expeed6_install_counter(MemoryRegion *root, Expeed6State *st);
 
 /* expeed6_ddr.c: the DDR controllers at 0x20030000 and 0x20050000 */
 void expeed6_install_ddr(MemoryRegion *root);

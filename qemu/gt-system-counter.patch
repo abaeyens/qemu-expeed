@@ -1,0 +1,92 @@
+Let a board's system counter drive the generic timer
+
+--- a/target/arm/cpu.h
++++ b/target/arm/cpu.h
+@@ -869,6 +869,13 @@
+     /* Timers used by the generic (architected) timer */
+     QEMUTimer *gt_timer[NUM_GTIMERS];
+     /*
++     * The system counter the generic timer counts from, when the board
++     * provides one that software can stop and set (arm_gt_set_counter);
++     * NULL: a count that runs freely from the virtual clock.
++     */
++    const struct ARMSystemCounterOps *gt_counter;
++    void *gt_counter_opaque;
++    /*
+      * Timer used by the PMU. Its state is restored after migration by
+      * pmu_op_finish() - it does not need other handling during migration
+      */
+@@ -1141,6 +1148,24 @@
+ unsigned int gt_cntfrq_period_ns(ARMCPU *cpu);
+ void gt_rme_post_el_change(ARMCPU *cpu, void *opaque);
+ 
++/*
++ * A system counter (CNTControlBase in the ARM ARM),
++ * which CNTPCT and the generic timer's timers then follow.
++ * count: the count now.
++ * deadline_ns: the QEMU_CLOCK_VIRTUAL time at which the count reaches
++ * @count, or INT64_MAX if it never will (the counter is stopped).
++ */
++typedef struct ARMSystemCounterOps {
++    uint64_t (*count)(void *opaque);
++    int64_t (*deadline_ns)(void *opaque, uint64_t count);
++} ARMSystemCounterOps;
++
++/* Make @cpu's generic timer count from @ops, before the CPU runs. */
++void arm_gt_set_counter(ARMCPU *cpu, const ARMSystemCounterOps *ops,
++                        void *opaque);
++/* The system counter was stopped, started or set: re-arm @cpu's timers. */
++void arm_gt_counter_changed(ARMCPU *cpu);
++
+ void arm_cpu_post_init(Object *obj);
+ 
+ #define ARM_AFF0_SHIFT 0
+--- a/target/arm/helper.c
++++ b/target/arm/helper.c
+@@ -2687,6 +2687,9 @@
+ {
+     ARMCPU *cpu = env_archcpu(env);
+ 
++    if (cpu->gt_counter) {
++        return cpu->gt_counter->count(cpu->gt_counter_opaque);
++    }
+     return qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) / gt_cntfrq_period_ns(cpu);
+ }
+ 
+@@ -2790,7 +2793,12 @@
+          * set the timer for as far in the future as possible. When the
+          * timer expires we will reset the timer for any remaining period.
+          */
+-        if (nexttick > INT64_MAX / gt_cntfrq_period_ns(cpu)) {
++        if (cpu->gt_counter) {
++            timer_mod_ns(cpu->gt_timer[timeridx], nexttick == UINT64_MAX ?
++                         INT64_MAX :
++                         cpu->gt_counter->deadline_ns(cpu->gt_counter_opaque,
++                                                      nexttick));
++        } else if (nexttick > INT64_MAX / gt_cntfrq_period_ns(cpu)) {
+             timer_mod_ns(cpu->gt_timer[timeridx], INT64_MAX);
+         } else {
+             timer_mod(cpu->gt_timer[timeridx], nexttick);
+@@ -2805,6 +2813,22 @@
+     gt_update_irq(cpu, timeridx);
+ }
+ 
++void arm_gt_set_counter(ARMCPU *cpu, const ARMSystemCounterOps *ops,
++                        void *opaque)
++{
++    cpu->gt_counter = ops;
++    cpu->gt_counter_opaque = opaque;
++}
++
++void arm_gt_counter_changed(ARMCPU *cpu)
++{
++    for (int i = 0; i < NUM_GTIMERS; i++) {
++        if (cpu->gt_timer[i]) {
++            gt_recalc_timer(cpu, i);
++        }
++    }
++}
++
+ static void gt_timer_reset(CPUARMState *env, const ARMCPRegInfo *ri,
+                            int timeridx)
+ {
