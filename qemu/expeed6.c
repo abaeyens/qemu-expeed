@@ -20,6 +20,7 @@
 #include "sysemu/runstate.h"
 #include "qapi/qapi-events-run-state.h"
 #include "migration/blocker.h"
+#include "target/arm/gtimer.h"
 
 void z6ii_cpu_reset(void *opaque)
 {
@@ -563,13 +564,23 @@ static const VMStateDescription vmstate_expeed6_cpu_extra = {
                                 VMSTATE_INT64_ARRAY(pmu_timer_ns, Expeed6State, NUM_CPU), VMSTATE_END_OF_LIST() }
 };
 
+/*
+ * Whether to provide for the Cortex-A7 and the GIC-400 respectively
+ * their Virtualization Extensions (HYP mode) and virtual interface.
+ */
+bool expeed6_el2(void)
+{
+    const char *e = getenv("EXPEED_EL2");
+    return e && !strcmp(e, "1");
+}
+
 void expeed6_make_cpus(MachineState *machine, Expeed6State *st, MemoryRegion *root, bool el3)
 {
     for (int c = 0; c < NUM_CPU; c++) {
         Object *cpuobj = object_new(machine->cpu_type);
         object_property_set_bool(cpuobj, "has_el3", el3, &error_abort);
         if (object_property_find(cpuobj, "has_el2")) {
-            object_property_set_bool(cpuobj, "has_el2", false, &error_abort);
+            object_property_set_bool(cpuobj, "has_el2", expeed6_el2(), &error_abort);
         }
         object_property_set_int(cpuobj, "cntfrq", CNTFRQ_HZ, &error_abort);
         if (object_property_find(cpuobj, "reset-cbar")) {
@@ -687,9 +698,54 @@ DeviceState *expeed6_gic_new(bool el3, int cpu_base)
     qdev_prop_set_uint32(gic, "num-irq", NUM_IRQ);
     qdev_prop_set_uint32(gic, "revision", 2);
     qdev_prop_set_bit(gic, "has-security-extensions", el3);
+    qdev_prop_set_bit(gic, "has-virtualization-extensions", expeed6_el2());
     qdev_prop_set_uint32(gic, "dist-iidr", GICD_IIDR_VAL);
     qdev_prop_set_uint32(gic, "lspi", GICD_LSPI);
     qdev_prop_set_bit(gic, "eoi-idle-deactivates", true);
     qdev_prop_set_uint32(gic, "first-cpu-index", cpu_base);
     return gic;
+}
+
+/*
+ * Map a realized GIC at PERIPHBASE and connect it to the cores
+ *
+ * Follows the GIC-400 layout of the Cortex-A7 MPCore, from QEMU's hw/cpu/a15mpcore.c
+ * (the Cortex-A15 MPCore has the same GIC layout).
+ * The generic timers go to their usual PPIs, and the maintenance interrupt to PPI 25.
+ */
+void expeed6_gic_map(MemoryRegion *root, DeviceState *gic, Expeed6State *st)
+{
+    SysBusDevice *sbd = SYS_BUS_DEVICE(gic);
+    const bool el2 = object_property_get_bool(OBJECT(gic), "has-virtualization-extensions", &error_abort);
+
+    memory_region_add_subregion_overlap(root, PERIPHBASE + 0x1000, sysbus_mmio_get_region(sbd, 0), 1);
+    memory_region_add_subregion_overlap(root, PERIPHBASE + 0x2000, sysbus_mmio_get_region(sbd, 1), 1);
+    if (el2) {
+        memory_region_add_subregion_overlap(root, PERIPHBASE + 0x4000, sysbus_mmio_get_region(sbd, 2), 1);
+        memory_region_add_subregion_overlap(root, PERIPHBASE + 0x6000, sysbus_mmio_get_region(sbd, 3), 1);
+        for (int c = 0; c < NUM_CPU; c++) {
+            memory_region_add_subregion_overlap(root, PERIPHBASE + 0x5000 + c * 0x200,
+                                                sysbus_mmio_get_region(sbd, 4 + NUM_CPU + c), 1);
+        }
+    }
+    for (int c = 0; c < NUM_CPU; c++) {
+        DeviceState *cd = DEVICE(st->cpu[c]);
+        const int ppibase = NUM_IRQ - 32 + c * 32;
+        static const int timer_ppi[] = {
+            [GTIMER_PHYS] = 30,
+            [GTIMER_VIRT] = 27,
+            [GTIMER_HYP] = 26,
+            [GTIMER_SEC] = 29,
+        };
+        sysbus_connect_irq(sbd, c, qdev_get_gpio_in(cd, ARM_CPU_IRQ));
+        sysbus_connect_irq(sbd, c + NUM_CPU, qdev_get_gpio_in(cd, ARM_CPU_FIQ));
+        sysbus_connect_irq(sbd, c + 2 * NUM_CPU, qdev_get_gpio_in(cd, ARM_CPU_VIRQ));
+        sysbus_connect_irq(sbd, c + 3 * NUM_CPU, qdev_get_gpio_in(cd, ARM_CPU_VFIQ));
+        for (int t = 0; t < ARRAY_SIZE(timer_ppi); t++) {
+            qdev_connect_gpio_out(cd, t, qdev_get_gpio_in(gic, ppibase + timer_ppi[t]));
+        }
+        if (el2) {
+            sysbus_connect_irq(sbd, c + 4 * NUM_CPU, qdev_get_gpio_in(gic, ppibase + 25));
+        }
+    }
 }

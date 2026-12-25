@@ -30,7 +30,6 @@
 #include "exec/exec-all.h"
 #include "target/arm/cpu.h"
 #include "target/arm/cpu-qom.h"
-#include "target/arm/gtimer.h"
 #include "hw/sysbus.h"
 #include "hw/sd/sdhci.h"
 #include "hw/sd/sd.h"
@@ -123,21 +122,8 @@ static void z6ii_build_slave(MachineState *machine, bool el3)
     expeed6_make_cpus(machine, sl, root, el3);
 
     DeviceState *gic = expeed6_gic_new(el3, CPU(sl->cpu[0])->cpu_index);
-    SysBusDevice *sbd = SYS_BUS_DEVICE(gic);
-    sysbus_realize_and_unref(sbd, &error_fatal);
-    memory_region_add_subregion_overlap(root, PERIPHBASE + 0x1000, sysbus_mmio_get_region(sbd, 0), 1);
-    memory_region_add_subregion_overlap(root, PERIPHBASE + 0x2000, sysbus_mmio_get_region(sbd, 1), 1);
-    for (int c = 0; c < NUM_CPU; c++) {
-        DeviceState *cd = DEVICE(sl->cpu[c]);
-        sysbus_connect_irq(sbd, c, qdev_get_gpio_in(cd, ARM_CPU_IRQ));
-        sysbus_connect_irq(sbd, c + NUM_CPU, qdev_get_gpio_in(cd, ARM_CPU_FIQ));
-        sysbus_connect_irq(sbd, c + 2 * NUM_CPU, qdev_get_gpio_in(cd, ARM_CPU_VIRQ));
-        sysbus_connect_irq(sbd, c + 3 * NUM_CPU, qdev_get_gpio_in(cd, ARM_CPU_VFIQ));
-        static const int timer_ppi[] = { 30, 27, 26, 29, 28 };
-        for (int t = 0; t < ARRAY_SIZE(timer_ppi); t++) {
-            qdev_connect_gpio_out(cd, t, qdev_get_gpio_in(gic, (NUM_IRQ - 32) + c * 32 + timer_ppi[t]));
-        }
-    }
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(gic), &error_fatal);
+    expeed6_gic_map(root, gic, sl);
 
     MemoryRegion *mr;
     MemoryRegion *image = g_new(MemoryRegion, 1);
@@ -229,27 +215,8 @@ static void z6ii_init(MachineState *machine)
     memory_region_add_subregion_overlap(sysmem, 0x04290000, sram29, 1);
 
     DeviceState *gic = expeed6_gic_new(el3, CPU(s->cpu[0])->cpu_index);
-    SysBusDevice *gicsbd = SYS_BUS_DEVICE(gic);
-    sysbus_realize_and_unref(gicsbd, &error_fatal);
-    memory_region_add_subregion_overlap(sysmem, PERIPHBASE + 0x1000, sysbus_mmio_get_region(gicsbd, 0), 1);
-    memory_region_add_subregion_overlap(sysmem, PERIPHBASE + 0x2000, sysbus_mmio_get_region(gicsbd, 1), 1);
-    for (int c = 0; c < NUM_CPU; c++) {
-        DeviceState *cd = DEVICE(s->cpu[c]);
-        sysbus_connect_irq(gicsbd, c, qdev_get_gpio_in(cd, ARM_CPU_IRQ));
-        sysbus_connect_irq(gicsbd, c + NUM_CPU, qdev_get_gpio_in(cd, ARM_CPU_FIQ));
-        sysbus_connect_irq(gicsbd, c + 2 * NUM_CPU, qdev_get_gpio_in(cd, ARM_CPU_VIRQ));
-        sysbus_connect_irq(gicsbd, c + 3 * NUM_CPU, qdev_get_gpio_in(cd, ARM_CPU_VFIQ));
-        static const int timer_ppi[] = {
-            [GTIMER_PHYS] = 30,
-            [GTIMER_VIRT] = 27,
-            [GTIMER_HYP] = 26,
-            [GTIMER_SEC] = 29,
-        };
-        int ppibase = NUM_IRQ - 32 + c * 32;
-        for (int t = 0; t < ARRAY_SIZE(timer_ppi); t++) {
-            qdev_connect_gpio_out(cd, t, qdev_get_gpio_in(gic, ppibase + timer_ppi[t]));
-        }
-    }
+    sysbus_realize_and_unref(SYS_BUS_DEVICE(gic), &error_fatal);
+    expeed6_gic_map(sysmem, gic, s);
 
     expeed6_install_soc(sysmem, as, gic, true);
 

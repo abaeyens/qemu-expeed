@@ -52,8 +52,10 @@ typedef struct Expeed6State {
     int64_t sec_timer_ns[NUM_CPU], pmu_timer_ns[NUM_CPU];
 } Expeed6State;
 
+bool expeed6_el2(void);
 void expeed6_make_cpus(MachineState *machine, Expeed6State *st, MemoryRegion *root, bool el3);
 DeviceState *expeed6_gic_new(bool el3, int cpu_base);
+void expeed6_gic_map(MemoryRegion *root, DeviceState *gic, Expeed6State *st);
 void expeed6_install_soc(MemoryRegion *root, AddressSpace *as, DeviceState *gic, bool master);
 void z6ii_cpu_reset(void *opaque);
 extern MemoryRegion *s_slave_root;
