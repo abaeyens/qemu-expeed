@@ -100,7 +100,7 @@ On-chip memory, system peripherals and GIC
      - clock/PLL control
    * - :addr:`0x04266000`
      -
-     - free-running counter
+     - system counter
    * - :addr:`0x0426c000`
      -
      - watchdog (WATCH_DOG_TIMER)
@@ -284,8 +284,8 @@ Storage and USB
      - size
      - block
    * - :addr:`0x28000000`
-     - 33 MiB
-     - unknown
+     -
+     - bus region enables
    * - :addr:`0x2a100000`
      -
      - SD_0 host
@@ -304,6 +304,9 @@ Storage and USB
    * - :addr:`0x2b000000`
      -
      - card detect (CD)
+   * - :addr:`0x2b100000`
+     -
+     - USB control
    * - :addr:`0x2b200000`
      -
      - PCIe glue
@@ -376,7 +379,7 @@ Notes
 
 - The Expeed 6 provides a memory window decoder to flexibly map DRAM:
 
-  - At power-on it answers at :addr:`0x40100000`-:addr:`0x7fffffff` and :addr:`0xa0000000`-:addr:`0xdfffffff`.
+  - At power-on it answers at :addr:`0x40000000`-:addr:`0x7fffffff` and :addr:`0xa0000000`-:addr:`0xdfffffff`.
   - The main firmware maps it to one contiguous :addr:`0x80000000`-:addr:`0xffffffff`
     by writing two (size, base) pairs into the decoder at :addr:`0x20016000`.
 
