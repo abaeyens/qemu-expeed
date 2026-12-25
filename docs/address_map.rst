@@ -374,7 +374,7 @@ Low-speed peripherals
 Notes
 -----
 
-- The Expeed 6 provides a memory window encoder to flexibly map DRAM:
+- The Expeed 6 provides a memory window decoder to flexibly map DRAM:
 
   - At power-on it answers at :addr:`0x40100000`-:addr:`0x7fffffff` and :addr:`0xa0000000`-:addr:`0xdfffffff`.
   - The main firmware maps it to one contiguous :addr:`0x80000000`-:addr:`0xffffffff`

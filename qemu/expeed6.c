@@ -315,7 +315,7 @@ static void map_nodecode(MemoryRegion *root, const char *name, hwaddr base, uint
 
 /* For now we omit properly modeling the boot ROM at 0x04000000-0x04008000,
  * and instead let reads return 0 and writes go lost.
- * Also, the first access gets reported on stderr and all if under -d unimp.
+ * Also, the first access gets reported on stderr and all under -d unimp.
  * Note: a gdb or QMP memsave read is not logged,
  *       and an HMP xp (unspecified attributes) counts as access. */
 typedef struct {
@@ -588,9 +588,15 @@ void expeed6_make_cpus(MachineState *machine, Expeed6State *st, MemoryRegion *ro
 
 void expeed6_install_soc(MemoryRegion *root, AddressSpace *as, DeviceState *gic, bool master)
 {
+    const hwaddr sram_end = SRAM_BASE + SRAM_SIZE;
+    const hwaddr periph04 = 0x04040000;
+
+    MemoryRegion *sram = g_new(MemoryRegion, 1);
+    memory_region_init_ram(sram, NULL, master ? "expeed6.sram" : "expeed6.sla.sram", SRAM_SIZE, &error_fatal);
+    memory_region_add_subregion(root, SRAM_BASE, sram);
     map_bootrom(root);
-    map_nodecode(root, "expeed6.sram04-end", 0x04009000, 0x04040000 - 0x04009000);
-    map_allones(root, "expeed6.periph04", 0x04040000, 0x00FC0000);
+    map_nodecode(root, "expeed6.sram-end", sram_end, periph04 - sram_end);
+    map_allones(root, "expeed6.periph04", periph04, 0x00FC0000);
     map_allones(root, "expeed6.periph20", 0x20000000, 0x05000000);
 
     expeed6_install_counter(root);
