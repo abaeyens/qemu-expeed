@@ -1,0 +1,36 @@
+Cortex-A7: SCTLR.Z reads as one and ignores writes
+
+--- a/target/arm/cpu.h
++++ b/target/arm/cpu.h
+@@ -1044,6 +1044,8 @@
+     uint32_t reset_fpsid;
+     uint64_t ctr;
+     uint32_t reset_sctlr;
++    /* SCTLR bits that read as one and ignore writes (RAO/WI) */
++    uint32_t sctlr_rao;
+     uint64_t pmceid0;
+     uint64_t pmceid1;
+     uint32_t id_afr0;
+--- a/target/arm/helper.c
++++ b/target/arm/helper.c
+@@ -5490,6 +5490,7 @@
+         /* M bit is RAZ/WI for PMSA with no MPU implemented */
+         value &= ~SCTLR_M;
+     }
++    value |= cpu->sctlr_rao;
+ 
+     /* ??? Lots of these bits are not implemented.  */
+ 
+--- a/target/arm/tcg/cpu32.c
++++ b/target/arm/tcg/cpu32.c
+@@ -496,7 +496,9 @@
+     cpu->isar.mvfr0 = 0x10110222;
+     cpu->isar.mvfr1 = 0x11111111;
+     cpu->ctr = 0x84448003;
+-    cpu->reset_sctlr = 0x00c50078;
++    /* Z is RAO/WI i.e. the A7's branch prediction cannot be turned off */
++    cpu->sctlr_rao = SCTLR_Z;
++    cpu->reset_sctlr = 0x00c50078 | cpu->sctlr_rao;
+     cpu->isar.id_pfr0 = 0x00001131;
+     cpu->isar.id_pfr1 = 0x00011011;
+     cpu->isar.id_dfr0 = 0x02010555;
