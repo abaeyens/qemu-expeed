@@ -1,0 +1,18 @@
+AArch32 Monitor mode should use the Secure translation regime, also while SCR.NS is 1
+
+--- a/target/arm/helper.c
++++ b/target/arm/helper.c
+@@ -12599,6 +12599,13 @@
+         if (arm_el_is_aa64(env, 3)) {
+             return ARMMMUIdx_E3;
+         }
++        /*
++         * With SCR.NS set, the PL1&0 indexes mean the Non-secure regime.
++         * Monitor mode is Secure nevertheless, so it needs an index of its own.
++         */
++        if (!arm_is_secure_below_el3(env)) {
++            return ARMMMUIdx_E3;
++        }
+         /* fall through */
+     case 1:
+         if (arm_pan_enabled(env)) {
