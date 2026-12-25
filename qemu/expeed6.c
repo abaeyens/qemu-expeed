@@ -582,6 +582,10 @@ void expeed6_make_cpus(MachineState *machine, Expeed6State *st, MemoryRegion *ro
         if (object_property_find(cpuobj, "has_el2")) {
             object_property_set_bool(cpuobj, "has_el2", expeed6_el2(), &error_abort);
         }
+        /* no floating-point unit and no NEON (NSACR and CPACR bits for CP10 and CP11 are zero) */
+        object_property_set_bool(cpuobj, "vfp", false, &error_abort);
+        object_property_set_bool(cpuobj, "vfp-d32", false, &error_abort);
+        object_property_set_bool(cpuobj, "neon", false, &error_abort);
         object_property_set_int(cpuobj, "cntfrq", CNTFRQ_HZ, &error_abort);
         if (object_property_find(cpuobj, "reset-cbar")) {
             object_property_set_int(cpuobj, "reset-cbar", PERIPHBASE, &error_abort);
