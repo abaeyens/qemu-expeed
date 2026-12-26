@@ -19,7 +19,7 @@ The Expeed 6 maps this flash at both :addr:`0x0` and :addr:`0x10000000`
 (see :doc:`address_map`).
 The bootloader carries the mark "DSC BootLoader Ver 0.03"
 and by default jumps to 0x10020000, i.e. into the main firmware.
-However, if the Expeed's pin 0x76 is held high [#f1]_,
+However, if the Expeed's GPIO port 7 bit 9 is held high [#f1]_,
 it looks whether the memory card
 contains a file named ``SAPP*.BIN`` and if so loads it into RAM and executes it.
 (This is simplified, in reality the bootloader's behavior is more complex.)
